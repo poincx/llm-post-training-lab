@@ -1,0 +1,35 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.env
+.DS_Store
+
+
+# Virtual environments
+.venv
+
+
+data/*
+!data/README.md
+
+experiments/*
+!experiments/README.md
+
+reports/*
+!reports/README.md
+
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+checkpoints/
+wandb/
+results/*
+!results/.gitkeep

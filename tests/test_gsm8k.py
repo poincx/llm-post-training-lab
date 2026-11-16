@@ -1,0 +1,81 @@
+import pytest
+
+from llm_post_training_lab.evaluation.gsm8k import (
+    evaluate_gsm8k,
+    extract_gsm8k_answer,
+    gsm8k_exact_match,
+    normalize_answer,
+)
+
+
+def test_extract_official_gsm8k_answer():
+    text = "The calculation is 8 * 8 = 64.\n#### 64"
+    assert extract_gsm8k_answer(text) == "64"
+
+
+def test_extract_negative_answer():
+    assert extract_gsm8k_answer("#### -12") == "-12"
+
+
+def test_extract_answer_with_commas():
+    assert extract_gsm8k_answer("#### 1,234") == "1234"
+
+
+def test_extract_boxed_answer():
+    assert extract_gsm8k_answer(r"The answer is \boxed{42}") == "42"
+
+
+def test_extract_missing_answer():
+    assert extract_gsm8k_answer("I cannot solve this problem.") is None
+
+
+def test_normalize_integer():
+    assert normalize_answer("42.0") == "42"
+
+
+def test_normalize_decimal():
+    assert normalize_answer("3.5") == "3.5"
+
+
+def test_normalize_invalid_value():
+    assert normalize_answer("hello") is None
+
+
+def test_gsm8k_exact_match_correct():
+    assert gsm8k_exact_match(
+        "The answer is 42.",
+        "Some reasoning...\n#### 42",
+    )
+
+
+def test_gsm8k_exact_match_incorrect():
+    assert not gsm8k_exact_match(
+        "The answer is 43.",
+        "Some reasoning...\n#### 42",
+    )
+
+
+def test_gsm8k_reference_without_answer():
+    with pytest.raises(ValueError):
+        gsm8k_exact_match("The answer is 42.", "Unknown")
+
+
+def test_evaluate_gsm8k():
+    predictions = [
+        "The answer is 42.",
+        "The answer is 10.",
+        "The answer is 99.",
+    ]
+
+    references = [
+        "#### 42",
+        "#### 20",
+        "#### 99",
+    ]
+
+    result = evaluate_gsm8k(predictions, references)
+
+    assert result["correct"] == 2
+    assert result["total"] == 3
+    assert result["accuracy"] == pytest.approx(2 / 3)
+    assert result["results"] == [True, False, True]
