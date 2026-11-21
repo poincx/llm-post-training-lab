@@ -8,8 +8,12 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "absl-py>=2.5.1",
     "accelerate>=1.15.0",
     "datasets>=5.2.0",
+    "immutabledict>=4.3.1",
+    "langdetect>=1.0.9",
+    "nltk>=3.10.4",
     "torch>=2.15.0",
     "torchvision>=0.29.2",
     "transformers>=5.23.0",

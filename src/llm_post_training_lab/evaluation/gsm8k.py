@@ -91,3 +91,56 @@ def evaluate_gsm8k(
         "accuracy": correct / total,
         "results": results,
     }
+
+
+from typing import Any
+
+from llm_post_training_lab.evaluation.schema import (
+    EvaluationResult,
+    EvaluationSample,
+)
+
+
+def evaluate_gsm8k_records(
+    records: list[dict[str, Any]],
+) -> EvaluationResult:
+    """Evaluate GSM8K prediction records using the unified schema."""
+
+    samples: list[EvaluationSample] = []
+
+    for record in records:
+        predicted = extract_gsm8k_answer(record["prediction"])
+        reference = extract_gsm8k_answer(record["reference"])
+
+        is_correct = (
+            predicted is not None
+            and reference is not None
+            and normalize_answer(predicted) == normalize_answer(reference)
+        )
+
+        samples.append(
+            {
+                "example_id": str(record["index"]),
+                "prediction": predicted or "",
+                "reference": reference or "",
+                "score": float(is_correct),
+                "details": {
+                    "prediction_extracted": predicted,
+                    "reference_extracted": reference,
+                },
+            }
+        )
+
+    total = len(samples)
+    correct = sum(sample["score"] for sample in samples)
+
+    return {
+        "task": "gsm8k",
+        "num_examples": total,
+        "metrics": {
+            "accuracy": correct / total if total else 0.0,
+            "correct": correct,
+            "incorrect": total - correct,
+        },
+        "samples": samples,
+    }

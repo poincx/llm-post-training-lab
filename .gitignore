@@ -21,6 +21,23 @@ data/*
 
 experiments/*
 !experiments/README.md
+!experiments/baseline_050/
+experiments/baseline_050/*
+!experiments/baseline_050/README.md
+!experiments/baseline_050/config.yaml
+!experiments/baseline_050/environment.json
+!experiments/baseline_050/gsm8k/
+!experiments/baseline_050/ifeval/
+!experiments/baseline_050/arc_easy/
+
+experiments/baseline_050/gsm8k/*
+!experiments/baseline_050/gsm8k/dataset_metadata.json
+
+experiments/baseline_050/ifeval/*
+!experiments/baseline_050/ifeval/dataset_metadata.json
+
+experiments/baseline_050/arc_easy/*
+!experiments/baseline_050/arc_easy/dataset_metadata.json
 
 reports/*
 !reports/README.md

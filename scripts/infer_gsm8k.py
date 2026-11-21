@@ -11,6 +11,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=1)
     parser.add_argument("--max-new-tokens", type=int, default=512)
+    parser.add_argument("--model-id", default="Qwen/Qwen3-0.6B-Base")
     args = parser.parse_args()
 
     if args.limit <= 0:
@@ -23,9 +24,9 @@ def main():
         examples = [json.loads(line) for line in f][: args.limit]
 
     print("Loading model...")
-    llm = LLMInference()
+    llm = LLMInference(model_id=args.model_id)
 
-    output_dir = project_root / "experiments/baseline_050"
+    output_dir = project_root / "experiments/baseline_050/gsm8k"
     output_dir.mkdir(parents=True, exist_ok=True)
 
     output_file = output_dir / "predictions.jsonl"

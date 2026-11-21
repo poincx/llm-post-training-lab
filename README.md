@@ -1,5 +1,3 @@
-
-
 # LLM Post-Training Lab
 
 A reproducible experimental project for studying and implementing LLM post-training under limited GPU resources.
@@ -19,7 +17,7 @@ A reproducible experimental project for studying and implementing LLM post-train
 
 ## Environment
 
-- Python 3.11
+- Python 3.14
 - PyTorch
 - Transformers
 - Hugging Face Datasets
@@ -45,12 +43,12 @@ Model: `Qwen/Qwen3-0.6B-Base`
 
 Dataset: GSM8K, first 50 examples from the test split.
 
-| Metric | Result |
-|---|---:|
-| Examples | 50 |
-| Correct | 30 |
-| Incorrect | 20 |
-| Accuracy | 60.00% |
+| Metric          |   Result |
+| --------------- | -------: |
+| Examples        |       50 |
+| Correct         |       30 |
+| Incorrect       |       20 |
+| Accuracy        |   60.00% |
 | Peak GPU memory | 1.204 GB |
 
 This is an initial smoke-test baseline, not a statistically robust benchmark result.

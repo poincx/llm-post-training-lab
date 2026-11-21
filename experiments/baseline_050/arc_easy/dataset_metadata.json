@@ -1,0 +1,8 @@
+{
+  "dataset_id": "allenai/ai2_arc",
+  "config": "ARC-Easy",
+  "split": "test",
+  "revision": "210d026faf9955653af8916fad021475a3f00453",
+  "fingerprint": "e5d5843eb33ca03e",
+  "num_examples": 50
+}

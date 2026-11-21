@@ -79,3 +79,31 @@ def test_evaluate_gsm8k():
     assert result["total"] == 3
     assert result["accuracy"] == pytest.approx(2 / 3)
     assert result["results"] == [True, False, True]
+
+
+from llm_post_training_lab.evaluation.gsm8k import evaluate_gsm8k_records
+
+
+def test_evaluate_gsm8k_records():
+    records = [
+        {
+            "index": 0,
+            "prediction": "The answer is 18.",
+            "reference": "#### 18",
+        },
+        {
+            "index": 1,
+            "prediction": r"\boxed{5}",
+            "reference": "#### 3",
+        },
+    ]
+
+    result = evaluate_gsm8k_records(records)
+
+    assert result["task"] == "gsm8k"
+    assert result["num_examples"] == 2
+    assert result["metrics"]["accuracy"] == 0.5
+    assert result["metrics"]["correct"] == 1
+    assert result["metrics"]["incorrect"] == 1
+    assert result["samples"][0]["score"] == 1.0
+    assert result["samples"][1]["score"] == 0.0

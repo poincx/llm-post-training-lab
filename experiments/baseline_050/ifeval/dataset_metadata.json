@@ -1,0 +1,8 @@
+{
+  "dataset_id": "google/IFEval",
+  "split": "train",
+  "revision": "966cd89545d6b6acfd7638bc708b98261ca58e84",
+  "fingerprint": "2e4b9c96d1bc6a3c",
+  "num_examples": 50,
+  "selection": "first 50 examples"
+}

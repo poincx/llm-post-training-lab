@@ -33,11 +33,31 @@ class LLMInference:
             **inputs,
             max_new_tokens=max_new_tokens,
             do_sample=False,
+            eos_token_id=self.tokenizer.eos_token_id,
             pad_token_id=self.tokenizer.eos_token_id,
         )
 
         # Only decode newly generated tokens.
         new_tokens = outputs[0, inputs["input_ids"].shape[1] :]
+
+        #         # 检查模型有没有生成 EOS
+        #         eos_id = self.tokenizer.eos_token_id
+        #
+        #         print("Tokenizer EOS:", eos_id)
+        #         print("Model EOS:", self.model.generation_config.eos_token_id)
+        #         print("Generated length:", len(new_tokens))
+        #         print("EOS generated:", eos_id in new_tokens.tolist())
+        #         print("Last 20 token IDs:", new_tokens[-20:].tolist())
+        #         print(
+        #             "Last tokens decoded:",
+        #             self.tokenizer.decode(
+        #                 new_tokens[-20:],
+        #                 skip_special_tokens=False,
+        #             ),
+        #         )
+
+        print(f"Generated tokens: {len(new_tokens)} / {max_new_tokens}")
+        print(f"Reached token limit: {len(new_tokens) >= max_new_tokens}")
 
         return self.tokenizer.decode(
             new_tokens,
