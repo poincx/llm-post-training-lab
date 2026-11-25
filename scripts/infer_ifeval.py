@@ -1,8 +1,14 @@
 import argparse
 import json
+import time
 from pathlib import Path
 
+import torch
+
 from llm_post_training_lab.inference import LLMInference
+
+DEFAULT_DATA_FILE = "data/ifeval/test-50.jsonl"
+DEFAULT_OUTPUT_DIR = "experiments/baseline_050/ifeval"
 
 
 def load_jsonl(path: Path) -> list[dict]:
@@ -20,20 +26,60 @@ def save_jsonl(records: list[dict], path: Path) -> None:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Number of examples to read (default: all; use 0 for all examples).",
+    )
+    parser.add_argument(
+        "--data-file",
+        type=Path,
+        default=None,
+        help=f"Input JSONL file (default: {DEFAULT_DATA_FILE}).",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help=f"Directory for predictions.jsonl (default: {DEFAULT_OUTPUT_DIR}).",
+    )
     parser.add_argument("--max-new-tokens", type=int, default=512)
     parser.add_argument("--model-id", default="Qwen/Qwen3-0.6B-Base")
     args = parser.parse_args()
 
-    input_path = Path("data/ifeval/test-50.jsonl")
-    output_path = Path("experiments/baseline_050/ifeval/predictions.jsonl")
+    if args.limit is not None and args.limit < 0:
+        parser.error("--limit must be non-negative")
 
-    records = load_jsonl(input_path)
+    project_root = Path(__file__).resolve().parents[1]
+    data_file = args.data_file or project_root / DEFAULT_DATA_FILE
+    output_dir = args.output_dir or project_root / DEFAULT_OUTPUT_DIR
 
-    if args.limit is not None:
+    records = load_jsonl(data_file)
+
+    if args.limit is not None and args.limit > len(records):
+        raise ValueError(
+            f"Requested {args.limit} examples, but only {len(records)} are available."
+        )
+
+    if args.limit is not None and args.limit > 0:
         records = records[: args.limit]
 
+    output_path = output_dir / "predictions.jsonl"
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
+
+    print("Loading model...")
+    load_start = time.perf_counter()
     model = LLMInference(model_id=args.model_id)
+
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+
+    model_load_seconds = time.perf_counter() - load_start
+    inference_start = time.perf_counter()
 
     predictions = []
 
@@ -54,6 +100,41 @@ def main():
 
     save_jsonl(predictions, output_path)
 
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+
+    inference_seconds = time.perf_counter() - inference_start
+    total_seconds = model_load_seconds + inference_seconds
+
+    peak_gpu_memory_mb = None
+
+    if torch.cuda.is_available():
+        peak_gpu_memory_mb = round(
+            torch.cuda.max_memory_allocated() / 1024**2,
+            2,
+        )
+
+    metadata = {
+        "model_id": args.model_id,
+        "num_examples": len(records),
+        "model_load_seconds": round(model_load_seconds, 2),
+        "inference_seconds": round(inference_seconds, 2),
+        "total_seconds": round(total_seconds, 2),
+        "peak_gpu_memory_mb": peak_gpu_memory_mb,
+    }
+
+    metadata_file = output_dir / "run_metadata.json"
+    metadata_file.write_text(
+        json.dumps(metadata, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+    if torch.cuda.is_available():
+        print(
+            "Peak GPU memory:",
+            round(torch.cuda.max_memory_allocated() / 1024**3, 3),
+            "GB",
+        )
     print(f"\nSaved {len(predictions)} predictions to {output_path}")
 
 

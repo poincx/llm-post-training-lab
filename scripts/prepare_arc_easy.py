@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 
@@ -7,14 +8,23 @@ from huggingface_hub import HfApi
 DATASET_ID = "allenai/ai2_arc"
 CONFIG = "ARC-Easy"
 SPLIT = "test"
-LIMIT = 50
 
 OUTPUT_DIR = Path("data/arc_easy")
-OUTPUT_PATH = OUTPUT_DIR / "test-50.jsonl"
-METADATA_PATH = OUTPUT_DIR / "metadata.json"
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=50,
+        help="Number of examples to prepare (default: 50; use 0 for the full dataset).",
+    )
+    args = parser.parse_args()
+
+    if args.limit < 0:
+        parser.error("--limit must be non-negative")
+
     revision = HfApi().dataset_info(DATASET_ID).sha
 
     dataset = load_dataset(
@@ -24,22 +34,27 @@ def main():
         revision=revision,
     )
 
-    records = []
+    limit = len(dataset) if args.limit == 0 else args.limit
 
-    for row in dataset.select(range(min(LIMIT, len(dataset)))):
-        records.append(
-            {
+    if limit > len(dataset):
+        raise ValueError(f"Requested {limit} examples, but dataset has {len(dataset)}")
+
+    suffix = "all" if args.limit == 0 else str(limit)
+    output_path = OUTPUT_DIR / f"test-{suffix}.jsonl"
+    metadata_path = OUTPUT_DIR / f"test-{suffix}.metadata.json"
+
+    subset = dataset.select(range(limit))
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    with output_path.open("w", encoding="utf-8") as f:
+        for row in subset:
+            record = {
                 "example_id": row["id"],  # type:ignore
                 "question": row["question"],  # type:ignore
                 "choices": row["choices"],  # type:ignore
                 "answer_key": row["answerKey"],  # type:ignore
             }
-        )
-
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
-    with OUTPUT_PATH.open("w", encoding="utf-8") as f:
-        for record in records:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
     metadata = {
@@ -48,18 +63,20 @@ def main():
         "split": SPLIT,
         "revision": revision,
         "fingerprint": dataset._fingerprint,
-        "num_examples": len(records),
+        "num_examples": len(subset),
+        "selection": "all examples" if args.limit == 0 else f"first {limit} examples",
     }
 
-    with METADATA_PATH.open("w", encoding="utf-8") as f:
+    with metadata_path.open("w", encoding="utf-8") as f:
         json.dump(metadata, f, ensure_ascii=False, indent=2)
 
     print(f"Dataset: {DATASET_ID}")
     print(f"Config: {CONFIG}")
     print(f"Split: {SPLIT}")
     print(f"Revision: {revision}")
-    print(f"Examples: {len(records)}")
-    print(f"Saved to: {OUTPUT_PATH}")
+    print(f"Examples: {len(subset)}")
+    print(f"Saved to: {output_path}")
+    print(f"Metadata: {metadata_path}")
 
 
 if __name__ == "__main__":

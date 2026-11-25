@@ -1,6 +1,7 @@
 experiment:
-  name: baseline
-  description: Qwen3-0.6B-Base evaluation baseline
+  name: baseline_full
+  description: Qwen3-0.6B-Base full evaluation baseline
+  output_dir: experiments/baseline_full
 
 model:
   id: Qwen/Qwen3-0.6B-Base
@@ -8,7 +9,7 @@ model:
   device_map: auto
 
 evaluation:
-  sample_size: 50
+  sample_size: 0
   seed: 42
 
   tasks:

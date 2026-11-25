@@ -1,35 +1,78 @@
 import argparse
 import json
+import time
 from pathlib import Path
 
 import torch
 
 from llm_post_training_lab.inference import LLMInference
 
+DEFAULT_DATA_FILE = "data/gsm8k/test-50.jsonl"
+DEFAULT_OUTPUT_DIR = "experiments/baseline_050/gsm8k"
+
+
+def load_jsonl(path: Path) -> list[dict]:
+    with path.open(encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--limit", type=int, default=1)
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Number of examples to read (default: all; use 0 for all examples).",
+    )
+    parser.add_argument(
+        "--data-file",
+        type=Path,
+        default=None,
+        help=f"Input JSONL file (default: {DEFAULT_DATA_FILE}).",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help=f"Directory for predictions.jsonl (default: {DEFAULT_OUTPUT_DIR}).",
+    )
     parser.add_argument("--max-new-tokens", type=int, default=512)
     parser.add_argument("--model-id", default="Qwen/Qwen3-0.6B-Base")
     args = parser.parse_args()
 
-    if args.limit <= 0:
-        parser.error("--limit must be positive")
+    if args.limit is not None and args.limit < 0:
+        parser.error("--limit must be non-negative")
 
     project_root = Path(__file__).resolve().parents[1]
-    dataset_file = project_root / "data/gsm8k/test-50.jsonl"
+    data_file = args.data_file or project_root / DEFAULT_DATA_FILE
+    output_dir = args.output_dir or project_root / DEFAULT_OUTPUT_DIR
 
-    with dataset_file.open(encoding="utf-8") as f:
-        examples = [json.loads(line) for line in f][: args.limit]
+    examples = load_jsonl(data_file)
+
+    if args.limit is not None and args.limit > len(examples):
+        raise ValueError(
+            f"Requested {args.limit} examples, but only {len(examples)} are available."
+        )
+
+    if args.limit is not None and args.limit > 0:
+        examples = examples[: args.limit]
+
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
 
     print("Loading model...")
+    load_start = time.perf_counter()
     llm = LLMInference(model_id=args.model_id)
 
-    output_dir = project_root / "experiments/baseline_050/gsm8k"
-    output_dir.mkdir(parents=True, exist_ok=True)
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
 
+    model_load_seconds = time.perf_counter() - load_start
+
+    output_dir.mkdir(parents=True, exist_ok=True)
     output_file = output_dir / "predictions.jsonl"
+
+    inference_start = time.perf_counter()
 
     with output_file.open("w", encoding="utf-8") as f:
         for index, example in enumerate(examples):
@@ -57,6 +100,35 @@ def main():
 
             print(f"\nQuestion {index + 1}")
             print("Prediction:", prediction)
+
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+
+    inference_seconds = time.perf_counter() - inference_start
+    total_seconds = model_load_seconds + inference_seconds
+
+    peak_gpu_memory_mb = None
+
+    if torch.cuda.is_available():
+        peak_gpu_memory_mb = round(
+            torch.cuda.max_memory_allocated() / 1024**2,
+            2,
+        )
+
+    metadata = {
+        "model_id": args.model_id,
+        "num_examples": len(examples),
+        "model_load_seconds": round(model_load_seconds, 2),
+        "inference_seconds": round(inference_seconds, 2),
+        "total_seconds": round(total_seconds, 2),
+        "peak_gpu_memory_mb": peak_gpu_memory_mb,
+    }
+
+    metadata_file = output_dir / "run_metadata.json"
+    metadata_file.write_text(
+        json.dumps(metadata, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
 
     if torch.cuda.is_available():
         print(

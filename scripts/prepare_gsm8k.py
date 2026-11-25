@@ -12,11 +12,16 @@ SPLIT = "test"
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--limit", type=int, default=50)
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=50,
+        help="Number of examples to prepare (default: 50; use 0 for the full dataset).",
+    )
     args = parser.parse_args()
 
-    if args.limit <= 0:
-        parser.error("--limit must be positive")
+    if args.limit < 0:
+        parser.error("--limit must be non-negative")
 
     # Find the exact version of the dataset on Hugging Face Hub.
     revision = HfApi().dataset_info(DATASET_ID).sha
@@ -31,18 +36,21 @@ def main():
         revision=revision,
     )
 
-    if len(dataset) < args.limit:
+    limit = len(dataset) if args.limit == 0 else args.limit
+
+    if limit > len(dataset):
         raise ValueError(
-            f"Requested {args.limit} examples, but only {len(dataset)} are available."
+            f"Requested {limit} examples, but only {len(dataset)} are available."
         )
 
     # Select the first N examples deterministically.
-    subset = dataset.select(range(args.limit))
+    subset = dataset.select(range(limit))
+    suffix = "all" if args.limit == 0 else str(limit)
 
     output_dir = Path(__file__).resolve().parents[1] / "data" / "gsm8k"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    output_file = output_dir / f"test-{args.limit}.jsonl"
+    output_file = output_dir / f"test-{suffix}.jsonl"
 
     with output_file.open("w", encoding="utf-8") as f:
         for index, example in enumerate(subset):
@@ -61,10 +69,10 @@ def main():
         "revision": revision,
         "fingerprint": dataset._fingerprint,
         "num_examples": len(subset),
-        "selection": f"first {args.limit} examples",
+        "selection": "all examples" if args.limit == 0 else f"first {limit} examples",
     }
 
-    metadata_file = output_dir / f"test-{args.limit}.metadata.json"
+    metadata_file = output_dir / f"test-{suffix}.metadata.json"
 
     metadata_file.write_text(
         json.dumps(metadata, indent=2, ensure_ascii=False),

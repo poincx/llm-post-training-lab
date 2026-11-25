@@ -26,3 +26,9 @@ Note: the local file is named `test-50.jsonl`, but the data comes from the `trai
 - Split: test
 - Local evaluation subset: 50 examples
 - Selection: first 50 examples in the original test split
+
+## Preparing datasets
+
+All prepare scripts accept `--limit` (default: `50`). Pass `--limit 0` to process the
+complete split; the output is then written to `test-all.jsonl`, with metadata in
+`test-all.metadata.json`.

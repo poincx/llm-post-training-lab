@@ -1,4 +1,5 @@
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -43,6 +44,9 @@ def main():
     sample_size = config["evaluation"]["sample_size"]
     tasks = config["evaluation"]["tasks"]
 
+    task_results = {}
+    experiment_dir = project_root / config["experiment"]["output_dir"]
+
     for task_name, (infer_script, evaluate_script) in TASK_SCRIPTS.items():
         task_config = tasks.get(task_name, {})
 
@@ -55,13 +59,19 @@ def main():
         if generation.get("do_sample", False):
             raise ValueError(f"{task_name}: do_sample=true is not supported yet.")
 
-        prediction_file = (
-            project_root
-            / "experiments"
-            / "baseline_050"
-            / task_name
-            / "predictions.jsonl"
-        )
+        data_dir = project_root / "data" / task_name
+
+        if sample_size == 0:
+            data_file = data_dir / "test-all.jsonl"
+        else:
+            data_file = data_dir / f"test-{sample_size}.jsonl"
+
+        output_dir = project_root / config["experiment"]["output_dir"] / task_name
+
+        if not data_file.exists():
+            raise FileNotFoundError(f"Dataset file not found: {data_file}")
+
+        prediction_file = output_dir / "predictions.jsonl"
 
         if prediction_file.exists() and not args.overwrite and not args.dry_run:
             raise FileExistsError(
@@ -76,6 +86,10 @@ def main():
             model_id,
             "--limit",
             str(sample_size),
+            "--data-file",
+            str(data_file),
+            "--output-dir",
+            str(output_dir),
             "--max-new-tokens",
             str(generation["max_new_tokens"]),
         ]
@@ -83,6 +97,8 @@ def main():
         evaluate_command = [
             sys.executable,
             str(project_root / "scripts" / evaluate_script),
+            "--output-dir",
+            str(output_dir),
         ]
 
         for command in (infer_command, evaluate_command):
@@ -94,6 +110,39 @@ def main():
                     cwd=project_root,
                     check=True,
                 )
+
+                if command == infer_command:
+                    metadata_file = output_dir / "run_metadata.json"
+
+                    if not metadata_file.exists():
+                        raise FileNotFoundError(
+                            f"Run metadata not found: {metadata_file}"
+                        )
+
+                    with metadata_file.open(encoding="utf-8") as f:
+                        metadata = json.load(f)
+
+                    task_results[task_name] = metadata
+
+                    print(f"\n{task_name} runtime summary:")
+                    print(f"  Model loading: {metadata['model_load_seconds']} s")
+                    print(f"  Inference: {metadata['inference_seconds']} s")
+                    print(f"  Total: {metadata['total_seconds']} s")
+                    print(f"  Peak GPU memory: {metadata['peak_gpu_memory_mb']} MB")
+
+    if not args.dry_run:
+        experiment_metadata = {
+            "experiment_name": config["experiment"]["name"],
+            "model_id": model_id,
+            "sample_size": sample_size,
+            "tasks": task_results,
+        }
+
+        metadata_file = experiment_dir / "experiment_metadata.json"
+        metadata_file.write_text(
+            json.dumps(experiment_metadata, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
 
     print("\nEvaluation pipeline completed.")
 

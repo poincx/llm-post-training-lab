@@ -107,3 +107,32 @@ def test_evaluate_gsm8k_records():
     assert result["metrics"]["incorrect"] == 1
     assert result["samples"][0]["score"] == 1.0
     assert result["samples"][1]["score"] == 0.0
+
+
+# @pytest.mark.parametrize(
+#     ("prediction", "expected"),
+#     [
+#         # Index 3: 明确的自然语言最终答案
+#         (
+#             "So, James runs a total of **180 meters** each week.",
+#             "180",
+#         ),
+#         # Index 37: 输出被截断，没有最终答案
+#         (
+#             "Since John cannot sell a fraction of a Lego set, he",
+#             None,
+#         ),
+#         # Index 39: 最后的数字只是数学表达式中的系数
+#         (
+#             r"Total distance = 2T + T = 3T",
+#             None,
+#         ),
+#         # Index 44: 明确表达负数结果
+#         (
+#             "Since the net profit is negative, it means Charlie incurs a loss of $160.00.",
+#             "-160.00",
+#         ),
+#     ],
+# )
+# def test_extract_gsm8k_answer_without_markers(prediction, expected):
+#     assert extract_gsm8k_answer(prediction) == expected

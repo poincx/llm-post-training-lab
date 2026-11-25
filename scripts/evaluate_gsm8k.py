@@ -68,6 +68,7 @@
 # 以上是 M0 时期的代码
 
 
+import argparse
 import json
 from pathlib import Path
 
@@ -75,9 +76,22 @@ from llm_post_training_lab.evaluation.gsm8k import evaluate_gsm8k_records
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Experiment task directory.",
+    )
+    args = parser.parse_args()
+
     project_root = Path(__file__).resolve().parents[1]
 
-    experiment_dir = project_root / "experiments/baseline_050/gsm8k"
+    experiment_dir = (
+        args.output_dir
+        if args.output_dir is not None
+        else project_root / "experiments/baseline_050/gsm8k"
+    )
     prediction_file = experiment_dir / "predictions.jsonl"
 
     with prediction_file.open(encoding="utf-8") as f:

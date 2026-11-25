@@ -39,8 +39,8 @@ experiments/baseline_050/ifeval/*
 experiments/baseline_050/arc_easy/*
 !experiments/baseline_050/arc_easy/dataset_metadata.json
 
-reports/*
-!reports/README.md
+# reports/*
+# !reports/README.md
 
 *.safetensors
 *.bin

@@ -1,37 +1,62 @@
 import re
+from decimal import Decimal, InvalidOperation
+
+_CORE = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"  # 必须以数字开头
+_NUM = rf"[-−]?[ \t]*\\?\$?[ \t]*{_CORE}"  # 允许 -、$、\$、−
+
+
+def _clean(s: str) -> str | None:
+    s = re.sub(r"[\s,$\\]", "", s).replace("−", "-")
+    try:
+        d = Decimal(s)
+    except InvalidOperation:
+        return None
+    if d == d.to_integral_value():
+        return str(int(d))  # 18.00 -> "18"
+    return format(d.normalize(), "f")
+
+
+def _last_boxed(text: str) -> str | None:
+    """取最后一个 \\boxed{...} 的内容（支持嵌套花括号）。"""
+    key = "\\boxed{"
+    idx = text.rfind(key)
+    if idx == -1:
+        return None
+    start = i = idx + len(key)
+    depth = 1
+    while i < len(text) and depth:
+        depth += (text[i] == "{") - (text[i] == "}")
+        i += 1
+    return text[start : i - 1] if depth == 0 else None
 
 
 def extract_gsm8k_answer(text: str) -> str | None:
-    """Extract the final numerical answer from GSM8K text."""
+    # 1. 官方 #### 标记：数字必须独占一行，避免匹配 "#### 1. Step"
+    m = re.findall(rf"^[ \t]*####[ \t]*({_NUM})[ \t]*\.?[ \t]*$", text, re.MULTILINE)
+    if m:
+        return _clean(m[-1])
 
-    # 1. Prefer the official GSM8K answer marker.
-    matches = re.findall(r"####\s*(-?[\d,]+(?:\.\d+)?)", text)
-    if matches:
-        return matches[-1].replace(",", "")
+    # 2. \boxed{}：只接受内容本身是一个完整数字
+    boxed = _last_boxed(text)
+    if boxed is not None:
+        m = re.fullmatch(rf"[ \t]*({_NUM})[ \t]*", boxed)
+        if m:
+            return _clean(m.group(1))
+        return None
 
-    # 2. Look for LaTeX boxed answers.
-    matches = re.findall(
-        r"\\boxed\{(-?[\d,]+(?:\.\d+)?)\}",
-        text,
-    )
-    if matches:
-        return matches[-1].replace(",", "")
-
-    # 3. Look for explicit final-answer phrases.
-    matches = re.findall(
-        r"(?:final answer|the answer is|answer:)"
-        r"\s*[:=]?\s*\$?\s*(-?[\d,]+(?:\.\d+)?)",
+    # 3. 明确的最终答案短语
+    m = re.findall(
+        rf"(?:final answer|answer)(?:\s+is)?\s*[:=]?\s*\**\s*({_NUM})",
         text,
         re.IGNORECASE,
     )
-    if matches:
-        return matches[-1].replace(",", "")
+    if m:
+        return _clean(m[-1])
 
-    # 4. Fall back to the last number in the generated text.
-    matches = re.findall(r"-?[\d,]+(?:\.\d+)?", text)
-    if matches:
-        return matches[-1].replace(",", "")
-
+    # 4. 兜底：最后一个数字
+    m = re.findall(rf"(?<![\w.,])[-−]?\$?{_CORE}", text)
+    if m:
+        return _clean(m[-1])
     return None
 
 

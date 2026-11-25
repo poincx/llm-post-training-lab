@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 
@@ -10,8 +11,25 @@ def load_jsonl(path: Path) -> list[dict]:
 
 
 def main():
-    input_path = Path("experiments/baseline_050/ifeval/predictions.jsonl")
-    output_path = Path("experiments/baseline_050/ifeval/evaluation.json")
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Experiment task directory.",
+    )
+    args = parser.parse_args()
+
+    project_root = Path(__file__).resolve().parents[1]
+
+    experiment_dir = (
+        args.output_dir
+        if args.output_dir is not None
+        else project_root / "experiments/baseline_050/ifeval"
+    )
+
+    input_path = experiment_dir / "predictions.jsonl"
+    output_path = experiment_dir / "evaluation.json"
 
     records = load_jsonl(input_path)
     result = evaluate_ifeval_records(records)
