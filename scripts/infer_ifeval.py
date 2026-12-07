@@ -44,8 +44,9 @@ def main():
         default=None,
         help=f"Directory for predictions.jsonl (default: {DEFAULT_OUTPUT_DIR}).",
     )
-    parser.add_argument("--max-new-tokens", type=int, default=512)
+    parser.add_argument("--max-new-tokens", type=int, default=1024)
     parser.add_argument("--model-id", default="Qwen/Qwen3-0.6B-Base")
+    parser.add_argument("--adapter-id", default=None)
     args = parser.parse_args()
 
     if args.limit is not None and args.limit < 0:
@@ -73,7 +74,10 @@ def main():
 
     print("Loading model...")
     load_start = time.perf_counter()
-    model = LLMInference(model_id=args.model_id)
+    model = LLMInference(
+        model_id=args.model_id,
+        adapter_id=args.adapter_id,
+    )
 
     if torch.cuda.is_available():
         torch.cuda.synchronize()
@@ -116,6 +120,7 @@ def main():
 
     metadata = {
         "model_id": args.model_id,
+        "adapter_id": args.adapter_id,
         "num_examples": len(records),
         "model_load_seconds": round(model_load_seconds, 2),
         "inference_seconds": round(inference_seconds, 2),

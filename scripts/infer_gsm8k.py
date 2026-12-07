@@ -38,6 +38,7 @@ def main():
     )
     parser.add_argument("--max-new-tokens", type=int, default=512)
     parser.add_argument("--model-id", default="Qwen/Qwen3-0.6B-Base")
+    parser.add_argument("--adapter-id", default=None)
     args = parser.parse_args()
 
     if args.limit is not None and args.limit < 0:
@@ -62,7 +63,10 @@ def main():
 
     print("Loading model...")
     load_start = time.perf_counter()
-    llm = LLMInference(model_id=args.model_id)
+    llm = LLMInference(
+        model_id=args.model_id,
+        adapter_id=args.adapter_id,
+    )
 
     if torch.cuda.is_available():
         torch.cuda.synchronize()
@@ -76,12 +80,22 @@ def main():
 
     with output_file.open("w", encoding="utf-8") as f:
         for index, example in enumerate(examples):
-            prompt = (
-                "Solve the following math problem. "
-                "Show your reasoning and put your final answer "
-                "after ####.\n\n"
-                f"Question: {example['question']}\n"
-                "Answer:"
+            messages = [
+                {
+                    "role": "user",
+                    "content": (
+                        "Solve the following math problem. "
+                        "Show your reasoning and put your final answer "
+                        "after ####.\n\n"
+                        f"Question: {example['question']}"
+                    ),
+                }
+            ]
+
+            prompt = llm.tokenizer.apply_chat_template(
+                messages,
+                tokenize=False,
+                add_generation_prompt=True,
             )
 
             prediction = llm.generate(
@@ -117,6 +131,7 @@ def main():
 
     metadata = {
         "model_id": args.model_id,
+        "adapter_id": args.adapter_id,
         "num_examples": len(examples),
         "model_load_seconds": round(model_load_seconds, 2),
         "inference_seconds": round(inference_seconds, 2),

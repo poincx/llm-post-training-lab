@@ -41,6 +41,7 @@ def main():
         config = yaml.safe_load(f)
 
     model_id = config["model"]["id"]
+    adapter_id = config["model"].get("adapter_id")
     sample_size = config["evaluation"]["sample_size"]
     tasks = config["evaluation"]["tasks"]
 
@@ -94,6 +95,9 @@ def main():
             str(generation["max_new_tokens"]),
         ]
 
+        if adapter_id:
+            infer_command.extend(["--adapter-id", adapter_id])
+
         evaluate_command = [
             sys.executable,
             str(project_root / "scripts" / evaluate_script),
@@ -134,6 +138,7 @@ def main():
         experiment_metadata = {
             "experiment_name": config["experiment"]["name"],
             "model_id": model_id,
+            "adapter_id": adapter_id,
             "sample_size": sample_size,
             "tasks": task_results,
         }
