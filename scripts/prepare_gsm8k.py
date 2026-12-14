@@ -7,7 +7,6 @@ from huggingface_hub import HfApi
 
 DATASET_ID = "openai/gsm8k"
 DATASET_CONFIG = "main"
-SPLIT = "test"
 
 
 def main():
@@ -17,6 +16,12 @@ def main():
         type=int,
         default=50,
         help="Number of examples to prepare (default: 50; use 0 for the full dataset).",
+    )
+    parser.add_argument(
+        "--split",
+        choices=["train", "test"],
+        default="test",
+        help="Dataset split (default: test).",
     )
     args = parser.parse_args()
 
@@ -32,7 +37,7 @@ def main():
     dataset = load_dataset(
         DATASET_ID,
         DATASET_CONFIG,
-        split=SPLIT,
+        split=args.split,
         revision=revision,
     )
 
@@ -50,7 +55,10 @@ def main():
     output_dir = Path(__file__).resolve().parents[1] / "data" / "gsm8k"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    output_file = output_dir / f"test-{suffix}.jsonl"
+    if args.split == "train":
+        output_file = output_dir / "train.jsonl"
+    else:
+        output_file = output_dir / f"test-{suffix}.jsonl"
 
     with output_file.open("w", encoding="utf-8") as f:
         for index, example in enumerate(subset):
@@ -65,14 +73,17 @@ def main():
     metadata = {
         "dataset_id": DATASET_ID,
         "dataset_config": DATASET_CONFIG,
-        "split": SPLIT,
+        "split": args.split,
         "revision": revision,
         "fingerprint": dataset._fingerprint,
         "num_examples": len(subset),
         "selection": "all examples" if args.limit == 0 else f"first {limit} examples",
     }
 
-    metadata_file = output_dir / f"test-{suffix}.metadata.json"
+    if args.split == "train":
+        metadata_file = output_dir / "train.metadata.json"
+    else:
+        metadata_file = output_dir / f"test-{suffix}.metadata.json"
 
     metadata_file.write_text(
         json.dumps(metadata, indent=2, ensure_ascii=False),

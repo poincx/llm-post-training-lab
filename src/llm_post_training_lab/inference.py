@@ -31,6 +31,7 @@ class LLMInference:
         self,
         prompt: str,
         max_new_tokens: int = 512,
+        repetition_penalty: float = 1.0,
     ) -> str:
         inputs = self.tokenizer(
             prompt,
@@ -46,6 +47,7 @@ class LLMInference:
             **inputs,
             max_new_tokens=max_new_tokens,
             do_sample=False,
+            repetition_penalty=repetition_penalty,
             eos_token_id=stop_ids,  # 注意 <|im_end|> 与 <|endoftext|> 不一致
             # pad_token_id=self.tokenizer.pad_token_id, # 目前多余
         )

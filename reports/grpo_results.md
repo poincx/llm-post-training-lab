@@ -1,0 +1,177 @@
+# GRPO on GSM8K: Training and Evaluation Results
+
+## 1. Experimental Setup
+
+| Setting                 | Value                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| Base model              | `Qwen/Qwen3-0.6B-Base`                                                          |
+| Method                  | GRPO with LoRA                                                                  |
+| Training dataset        | `openai/gsm8k`, `main`, `train`                                                 |
+| Training examples       | 7,473 (full split)                                                              |
+| Dataset revision        | `740312add88f781978c0658806c59bc2815b9866`                                      |
+| Random seed / data seed | 42 / 42                                                                         |
+| Precision / GPU         | BF16 / NVIDIA RTX 4060 Laptop GPU (8 GB)                                        |
+| Optimizer               | Learning rate `1e-5`, cosine schedule, 10 warmup steps, weight decay 0          |
+| Batch and sampling      | Per-device batch 1, gradient accumulation 4, 4 generations per prompt           |
+| Completion limit        | 512 tokens                                                                      |
+| GRPO settings           | `beta=0`, `epsilon=0.2`, `loss_type=dapo`, `scale_rewards=group`, one iteration |
+| Generation settings     | Temperature 0.7, top-p 0.9, repetition penalty 1.1                              |
+| LoRA                    | Rank 8, alpha 16, dropout 0.05; attention and MLP projection modules            |
+
+The run configuration is `configs/grpo.yaml`; data conversion is performed by
+`scripts/prepare_grpo_gsm8k.py`. Dataset preparation metadata records all 7,473
+training examples and the source revision in `data/grpo/gsm8k_train.metadata.json`.
+The training prompt contains the question; the `answer` column contains the
+reference final answer used by the binary exact-match reward. The reference
+reasoning text is not included in the reward target.
+
+The reward is 1 for an extracted final answer that exactly matches the normalized
+reference answer, and 0 otherwise. It does not assess the validity of intermediate
+reasoning. With group reward scaling, groups whose completions all receive the
+same reward have zero relative advantages and provide no policy-gradient signal.
+
+## 2. Training Results
+
+| Metric                            |                                   Value |
+| --------------------------------- | --------------------------------------: |
+| Optimizer steps                   |                                     100 |
+| Training runtime                  |                        1,149.37 seconds |
+| Training loss (trainer aggregate) |                                 0.01632 |
+| Samples per second                |                                   0.348 |
+| Steps per second                  |                                   0.087 |
+| Final epoch fraction              |                                 0.01338 |
+| Final checkpoint                  | `experiments/grpo_gsm8k/checkpoint-100` |
+
+The trainer state is saved in `experiments/grpo_gsm8k/trainer_state.json`.
+The reported epoch fraction means that 100 optimizer steps covered only about
+1.34% of a pass over the dataset under this run's sampling configuration. The
+training loss is the trainer's GRPO objective value and is not directly
+comparable to SFT cross-entropy loss.
+
+### Training dynamics
+
+Rewards varied across steps, with no sustained upward trend. The last logged
+step had reward 0.75 and reward standard deviation 0.5; the preceding step had
+zero reward variance, zero loss, and zero gradient norm. Across the run, some
+steps had zero-variance groups while others had non-zero gradient norms. This is
+consistent with the sparse binary reward, but does not by itself establish why
+the final benchmark score remained below Base.
+
+Completion lengths varied substantially. Some reached the 512-token limit, and
+the final logged step had a clipped-completion ratio of 0.25. This indicates
+that truncation occurred at least occasionally; it should be considered when
+interpreting answer extraction and reward behavior.
+
+## 3. Evaluation Run Metadata
+
+All evaluations used the full configured splits with greedy decoding. The
+dataset sizes and timing below come from
+`experiments/grpo_gsm8k_full/experiment_metadata.json`.
+
+| Task     | Examples | Model load (s) | Inference (s) | Total (s) | Peak GPU memory (MB) |
+| -------- | -------: | -------------: | ------------: | --------: | -------------------: |
+| GSM8K    |    1,319 |           4.29 |      8,788.39 |  8,792.68 |             1,252.20 |
+| IFEval   |      541 |           5.05 |      8,833.81 |  8,838.86 |             1,316.54 |
+| ARC-Easy |    2,376 |           3.25 |        629.82 |    633.07 |             1,196.19 |
+
+Evaluation settings are defined in `configs/grpo_eval.yaml`: generation limits
+are 512, 1,024, and 16 new tokens for GSM8K, IFEval, and ARC-Easy respectively.
+GSM8K and ARC-Easy additionally use repetition penalty 1.1. The Base and SFT
+manifests do not set a repetition penalty, so their decoding settings are not
+identical in this respect. Scores below are the recorded results; comparisons
+that depend on small differences should account for this protocol variation.
+
+## 4. Downstream Evaluation
+
+### GSM8K
+
+| Metric   |      Base |       SFT |      GRPO | GRPO − Base | GRPO − SFT |
+| -------- | --------: | --------: | --------: | ----------: | ---------: |
+| Accuracy |    66.11% |    51.55% |    59.89% |    −6.22 pp |   +8.34 pp |
+| Correct  | 872/1,319 | 680/1,319 | 790/1,319 |         −82 |       +110 |
+
+GRPO recovered some of the SFT score loss in this evaluation, but remained below
+Base.
+
+### IFEval
+
+| Metric             |   Base |    SFT |   GRPO | GRPO − Base | GRPO − SFT |
+| ------------------ | -----: | -----: | -----: | ----------: | ---------: |
+| Prompt strict      | 15.90% |  9.43% | 16.27% |    +0.37 pp |   +6.84 pp |
+| Instruction strict | 28.54% | 15.59% | 29.14% |    +0.60 pp |  +13.55 pp |
+| Prompt loose       | 17.56% |  9.98% | 18.48% |    +0.92 pp |   +8.50 pp |
+| Instruction loose  | 30.22% | 16.07% | 31.18% |    +0.96 pp |  +15.11 pp |
+
+GRPO scored above Base and SFT on all four recorded metrics. These are
+observed single-run differences, not evidence of statistically reliable gains.
+
+### ARC-Easy
+
+| Metric   |        Base |         SFT |        GRPO | GRPO − Base | GRPO − SFT |
+| -------- | ----------: | ----------: | ----------: | ----------: | ---------: |
+| Accuracy |      77.69% |      78.45% |      77.78% |    +0.09 pp |   −0.67 pp |
+| Correct  | 1,846/2,376 | 1,864/2,376 | 1,848/2,376 |          +2 |        −16 |
+| Unparsed |          98 |          86 |          97 |          −1 |        +11 |
+
+ARC-Easy accuracy was close to Base. The evaluator counts unparsed answers as
+incorrect.
+
+Prediction and evaluation artifacts are stored per task in
+`experiments/grpo_gsm8k_full/{gsm8k,ifeval,arc_easy}/` as `predictions.jsonl`
+and `evaluation.json`.
+
+## 5. Interpretation and Limitations
+
+The run demonstrates that the GRPO training and evaluation pipeline completed,
+and the GSM8K score was higher than the SFT score in this run. It does not
+demonstrate a GSM8K improvement over the Base model. Reward logs fluctuated
+without a sustained rise, and the training budget covered a small fraction of
+one dataset pass.
+
+The experiment has several limitations:
+
+- Only one training run was performed; no multi-seed intervals or significance
+  tests are available.
+- The exact-match reward is sparse and does not verify reasoning steps.
+- Some generated completions reached the token limit.
+- Evaluation decoding included repetition penalty 1.1 for GRPO GSM8K and
+  ARC-Easy, while the Base and SFT manifests omit it.
+- Benchmark contamination from pretraining cannot be ruled out.
+
+Accordingly, the IFEval increases and the small ARC-Easy difference should be
+read as descriptive results from this run, not general capability claims.
+
+## 6. Conclusion
+
+The project independently implements core GRPO components and includes tests
+that compare them with TRL 1.19.0. The LoRA training run completed 100 steps and
+produced a GSM8K exact-match reward model. In the recorded evaluation, GRPO
+improved over SFT on GSM8K and IFEval, remained below Base on GSM8K, and was
+approximately level with Base on ARC-Easy. The evidence supports successful
+pipeline execution and mixed benchmark outcomes, but not a demonstrated
+mathematical reasoning improvement over the Base model.
+
+## 7. Reproducibility
+
+| Component                  | Location                                                             |
+| -------------------------- | -------------------------------------------------------------------- |
+| GRPO configuration         | `configs/grpo.yaml`                                                  |
+| Evaluation configuration   | `configs/grpo_eval.yaml`                                             |
+| Training data and metadata | `data/grpo/gsm8k_train.jsonl`, `data/grpo/gsm8k_train.metadata.json` |
+| Training script            | `scripts/train_grpo.py`                                              |
+| Reward implementation      | `src/llm_post_training_lab/objectives/rewards.py`                    |
+| Trainer state and adapter  | `experiments/grpo_gsm8k/`                                            |
+| Evaluation outputs         | `experiments/grpo_gsm8k_full/`                                       |
+
+Training command:
+
+```bash
+uv run python -m scripts.train_grpo \
+    --max-steps 100 \
+    --output-dir experiments/grpo_gsm8k
+```
+
+The model ID is recorded, but its exact Hub revision and the training JSONL
+checksum are not recorded in the available experiment metadata. Preserve those,
+along with the lockfile and environment metadata, for a bitwise or exact
+reproduction attempt.

@@ -95,6 +95,11 @@ def main():
             str(generation["max_new_tokens"]),
         ]
 
+        if generation.get("repetition_penalty") is not None:
+            infer_command.extend(
+                ["--repetition-penalty", str(generation["repetition_penalty"])]
+            )
+
         if adapter_id:
             infer_command.extend(["--adapter-id", adapter_id])
 

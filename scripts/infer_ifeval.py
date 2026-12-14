@@ -45,6 +45,7 @@ def main():
         help=f"Directory for predictions.jsonl (default: {DEFAULT_OUTPUT_DIR}).",
     )
     parser.add_argument("--max-new-tokens", type=int, default=1024)
+    parser.add_argument("--repetition-penalty", type=float, default=1.0)
     parser.add_argument("--model-id", default="Qwen/Qwen3-0.6B-Base")
     parser.add_argument("--adapter-id", default=None)
     args = parser.parse_args()
@@ -91,6 +92,7 @@ def main():
         response = model.generate(
             record["prompt"],
             max_new_tokens=args.max_new_tokens,
+            repetition_penalty=args.repetition_penalty,
         )
 
         predictions.append(
