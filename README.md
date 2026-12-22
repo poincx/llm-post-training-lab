@@ -174,6 +174,9 @@ git clone <repository-url>
 cd llm-post-training-lab
 
 uv sync
+
+# Pre-download the pinned base model revision into the local Hugging Face cache
+uv run python -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen3-0.6B-Base', revision='da87bfb608c14b7cf20ba1ce41287e8de496c0cd')"
 ```
 
 ### Tests
@@ -197,8 +200,8 @@ uv run python -m scripts.prepare.arc_easy --limit 0
 # 2. Run Base model evaluation (choose a new run_id; archived run_id is baseline_full)
 uv run python -m scripts.eval.run --config configs/eval/baseline.yaml --run-id baseline_full_repro
 
-# 3. Prepare Tulu 3 SFT data and train the LoRA adapter
-uv run python -m scripts.prepare.tulu3
+# 3. Prepare Tulu 3 SFT data (pass --dataset-path to a local allenai/tulu-3-sft-mixture snapshot) and train the LoRA adapter
+uv run python -m scripts.prepare.tulu3 --dataset-path /path/to/tulu-3-sft-mixture
 uv run python -m scripts.train.sft --config configs/train/sft.yaml --run-id sft_lora_repro
 
 # 4. Prepare GSM8K GRPO data and train the GRPO adapter
@@ -207,7 +210,8 @@ uv run python -m scripts.prepare.grpo_gsm8k
 uv run python -m scripts.train.grpo --config configs/train/grpo.yaml --max-steps 100 --run-id grpo_gsm8k_repro
 
 # 5. Evaluate the fine-tuned stages on the same benchmark examples
-#    (new run_id creates an eval_only run referencing the archived adapter)
+#    (Archived adapters in train/ are not committed; set model.adapter_run_id in
+#     configs/eval/{sft,grpo}.yaml to your new training run_id before running)
 uv run python -m scripts.eval.run --config configs/eval/sft.yaml --run-id sft_lora_eval_rerun
 uv run python -m scripts.eval.run --config configs/eval/grpo.yaml --run-id grpo_gsm8k_eval_rerun
 
@@ -222,9 +226,9 @@ uv run python -m scripts.utils.validate_experiments --require-artifacts
 uv run python -m scripts.utils.check_report_links
 ```
 
-`scripts/prepare/tulu3.py` requires a local Tulu 3 dataset snapshot (see `--dataset-path`). Published runs under `experiments/runs/<run_id>/` are immutable; use a new `--run-id` for reruns or eval-only evaluations. See `experiments/README.md` for the run layout and metadata schema. Use `--overwrite` with `scripts/eval/run.py` only within a new/scratch run_id to regenerate predictions.
+`scripts/prepare/tulu3.py` defaults `--dataset-path` to `/data/datasets/tulu-3-sft-mixture`; pass `--dataset-path` pointing to a local `allenai/tulu-3-sft-mixture` disk snapshot saved via `datasets` (`save_to_disk`). Published runs under `experiments/runs/<run_id>/` are immutable; use a new `--run-id` for reruns or eval-only evaluations. See [Experiments Guide](experiments/README.md) for the run layout and metadata schema. Use `--overwrite` with `scripts/eval/run.py` only within a new/scratch run_id to regenerate predictions.
 
-See [Evaluation Protocol](docs/evaluation-protocol.md) and the individual experiment reports for dataset revisions, evaluation settings, and results.
+See [Reproduction Guide](docs/reproduction.md), [Evaluation Protocol](docs/evaluation-protocol.md), and the individual experiment reports for full setup details, dataset revisions, evaluation settings, and results.
 
 Dataset files, model checkpoints, and large experiment outputs are kept outside version control. Model revisions and dataset/input SHA-256 checksums are recorded in configs and run metadata where available. The archived runs did not capture the base-model Hub revision at run time; the recorded revision (`da87bfb608c14b7cf20ba1ce41287e8de496c0cd`) was inferred from the local Hugging Face cache after the fact. The GRPO training JSONL checksum was computed from the surviving prepared file after the experiment. Both cases use structured provenance fields (`model_revision_source: "retroactive_local_cache"`, `output_sha256_source: "retroactive_file_hash"`) to distinguish them from values recorded at run time.
 
