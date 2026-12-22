@@ -484,8 +484,13 @@ Human-readable reports are available under:
 reports/
 ├── analysis/
 │   ├── gsm8k_failure_analysis.md
-│   └── gsm8k_rule4_audit_summary.md
+│   ├── gsm8k_rule4_audit_summary.md
+│   ├── gsm8k_rule4_audit_base_summary.md
+│   ├── gsm8k_rule4_audit_sft_summary.md
+│   └── gsm8k_rule4_cross_model_audit.md
 ├── gsm8k_paired_analysis.md
+├── ifeval_paired_analysis.md
+├── arc_easy_paired_analysis.md
 ├── baseline_full.md
 ├── sft_comparison.md
 └── grpo_results.md
@@ -497,9 +502,13 @@ Generated machine-readable analysis artifacts are stored separately:
 experiments/analysis/
 ├── README.md
 ├── gsm8k_paired_analysis.json        # committed lightweight summary
-├── gsm8k_rule4_audit.csv             # ignored local per-sample data
-├── gsm8k_rule4_audit.jsonl           # ignored local per-sample data
-└── gsm8k_transition_cases.jsonl      # ignored local per-sample data
+├── ifeval_paired_analysis.json       # committed lightweight summary
+├── arc_easy_paired_analysis.json     # committed lightweight summary
+├── gsm8k_rule4_audit_base.{csv,jsonl}   # ignored local per-sample data
+├── gsm8k_rule4_audit_sft.{csv,jsonl}    # ignored local per-sample data
+├── gsm8k_rule4_audit_grpo.{csv,jsonl}   # ignored local per-sample data
+├── gsm8k_rule4_audit.{csv,jsonl}        # ignored legacy GRPO aliases
+└── gsm8k_transition_cases.jsonl         # ignored local per-sample data
 ```
 
 Validate the migrated evidence and report links before committing:
@@ -533,5 +542,8 @@ The evaluation configuration's `model.dtype`, `model.device_map`, and `evaluatio
 - [Training Methodology](training.md)
 - [Evaluation Protocol](evaluation-protocol.md)
 - [GSM8K Failure Analysis](../reports/analysis/gsm8k_failure_analysis.md)
-- [Paired Statistical Analysis](../reports/gsm8k_paired_analysis.md)
+- [GSM8K Rule 4 Cross-Model Audit](../reports/analysis/gsm8k_rule4_cross_model_audit.md)
+- [GSM8K Paired Statistical Analysis](../reports/gsm8k_paired_analysis.md)
+- [IFEval Paired Statistical Analysis](../reports/ifeval_paired_analysis.md)
+- [ARC-Easy Paired Statistical Analysis](../reports/arc_easy_paired_analysis.md)
 - [Project README](../README.md)

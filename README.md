@@ -40,35 +40,40 @@ Evaluation sample sizes:
 
 ### Main Findings
 
-- **SFT showed substantial regression on GSM8K and IFEval.** The model's instruction-following and mathematical performance both declined.
-- **GRPO recovered part of the regression.** GSM8K accuracy improved by 8.34 percentage points over SFT. IFEval scores also recovered and slightly exceeded Base, although these small IFEval differences were not tested for statistical significance.
-- **GRPO did not outperform Base on GSM8K.** Its accuracy remained 6.22 percentage points below the baseline.
-- **ARC-Easy remained relatively stable** across all three stages, with differences under one percentage point.
+- **SFT showed substantial regression on GSM8K and IFEval.** The model's instruction-following and mathematical performance both declined; both regression directions remained significant after Holm correction.
+- **GRPO recovered part of the regression.** GSM8K accuracy improved by 8.34 percentage points over SFT; IFEval recovered significantly over SFT on all four metrics.
+- **GRPO did not outperform Base on GSM8K.** Its accuracy remained 6.22 percentage points below the baseline. On IFEval, the small positive GRPO − Base differences were not statistically significant, and equivalence at ±2 pp was not established.
+- **ARC-Easy remained relatively stable** across all three stages: no pairwise accuracy difference was statistically significant, all three comparisons were equivalent within a ±2 pp margin, but only GRPO vs Base was equivalent within ±1 pp.
 
-All results come from a single training run per stage. Only the GSM8K comparisons have paired significance tests; IFEval and ARC-Easy results are descriptive. These results demonstrate that post-training does not guarantee improvements across tasks. The outcomes depend on training data, optimization settings, reward design, and evaluation methodology.
+The same Rule 4 extraction audit was applied to Base, SFT, and GRPO. Two confirmed GRPO false positives (example IDs 166 and 666) were set to zero and all paired inference was recomputed; no Base or SFT false positives were found. The corrected results keep the same conclusions (GRPO − SFT = +8.19 pp, Holm p = 1.85 × 10⁻⁷; GRPO − Base = −6.37 pp, Holm p = 1.54 × 10⁻⁶).
+
+All results come from a single training run per stage. Paired significance analyses cover all three benchmarks (with cluster-aware inference for IFEval instruction-level metrics and equivalence tests for ARC-Easy); they capture test-set sampling uncertainty, not training-seed variance. These results demonstrate that post-training does not guarantee improvements across tasks. The outcomes depend on training data, optimization settings, reward design, and evaluation methodology.
 
 ## Statistical Analysis
 
-Because all three models were evaluated on the same GSM8K test examples, the GSM8K comparisons use paired statistical methods.
+Because all three models were evaluated on the same benchmark examples, comparisons use paired statistical methods across all three tasks.
 
-- Exact McNemar tests for paired accuracy comparisons.
-- Holm correction for multiple comparisons.
-- Paired bootstrap with 10,000 resamples and a fixed random seed of 42.
-- 95% percentile confidence intervals for accuracy differences.
+- Exact McNemar tests for paired example-level accuracy comparisons.
+- Holm-Bonferroni correction within task-specific pre-specified comparison families.
+- Paired bootstrap with 10,000 resamples and a fixed random seed of 42, reporting 95% confidence intervals for differences.
+- Effect sizes (absolute differences, matched-pairs odds ratios, NNT).
+- For IFEval instruction-level metrics, prompt-clustered inference: cluster-robust paired t tests, prompt-cluster bootstrap, and design-effect diagnostics.
+- For ARC-Easy, paired TOST equivalence tests at ±1 pp (primary) and ±2 pp (sensitivity), plus a secondary paired analysis of unparsed-answer rates.
+- For IFEval, paired TOST equivalence tests at ±2 pp (primary) and ±1 pp (sensitivity).
 
-**Protocol note:** The completed evaluations differ between stages: GRPO GSM8K uses `repetition_penalty: 1.1` while Base and SFT use 1.0; Base was run in `float16` with a plain GSM8K prompt, whereas SFT and GRPO used `bfloat16` with a ChatML-rendered GSM8K prompt and dual stop-token IDs. These differences may partly explain the observed gaps. See [Evaluation Protocol](docs/evaluation-protocol.md) for details. The statistical tests below cover only the three GSM8K comparisons; IFEval and ARC-Easy were not tested for significance.
+**Protocol note:** The completed evaluations differ between stages: GRPO GSM8K uses `repetition_penalty: 1.1` while Base and SFT use 1.0; Base was run in `float16` with a plain GSM8K prompt, whereas SFT and GRPO used `bfloat16` with a ChatML-rendered GSM8K prompt and dual stop-token IDs. These differences may partly explain the observed gaps. See [Evaluation Protocol](docs/evaluation-protocol.md) for details.
 
 | Comparison  | Accuracy Difference | 95% Bootstrap CI | Holm-adjusted p |
 | ----------- | ------------------: | ---------------: | --------------: |
 | SFT − Base  |           -14.56 pp | [-17.36, -11.60] |        1.24e-21 |
-| GRPO − SFT  |            +8.34 pp |  [+5.38, +11.30] |         1.05e-7 |
-| GRPO − Base |            -6.22 pp |   [-8.72, -3.64] |         2.97e-6 |
+| GRPO − SFT  |            +8.34 pp |  [+5.38, +11.37] |         1.05e-7 |
+| GRPO − Base |            -6.22 pp |   [-8.79, -3.64] |         2.97e-6 |
 
-All three differences are statistically significant after Holm correction.
+All three GSM8K differences are statistically significant after Holm correction. On IFEval, SFT−Base and GRPO−SFT differences are significant after Holm correction, while GRPO−Base differences are not significant and are not equivalent within ±2 pp. On ARC-Easy, no accuracy difference is significant; all three comparisons are equivalent within ±2 pp, but only GRPO vs Base is equivalent within ±1 pp.
 
-A sensitivity analysis examined two confirmed GRPO evaluation false positives. Excluding these cases reduced GRPO accuracy from 59.89% to 59.74%, without changing the overall conclusion. This check adjusted point estimates only; p-values and confidence intervals were not recomputed.
+The GSM8K Rule 4 audit was applied with the same rules to all three model stages. It found no confirmed Base or SFT false positives, retained the one SFT review candidate (example 664) as correct, and confirmed two GRPO false positives (examples 166 and 666). Setting only those two GRPO scores to zero and recomputing all three comparisons gives GRPO accuracy 59.74%, GRPO − SFT = +8.19 pp (95% CI [+5.23, +11.14], Holm p = 1.85 × 10⁻⁷), and GRPO − Base = −6.37 pp (95% CI [−8.87, −3.79], Holm p = 1.54 × 10⁻⁶). The sensitivity analysis therefore supports the same conclusions as the primary analysis.
 
-See [GSM8K Paired Statistical Analysis](reports/gsm8k_paired_analysis.md) for details.
+See [GSM8K Paired Statistical Analysis](reports/gsm8k_paired_analysis.md), [IFEval Paired Statistical Analysis](reports/ifeval_paired_analysis.md), and [ARC-Easy Paired Statistical Analysis](reports/arc_easy_paired_analysis.md) for details.
 
 ## Technical Implementation
 
@@ -100,14 +105,14 @@ The GRPO experiment used 100 training steps in a single run. Training reward did
 
 ## Failure Analysis
 
-A dedicated audit of GRPO GSM8K predictions examines the limitations of numerical exact-match evaluation and generation behavior. The rule-4 audit covers the 904 predictions that reached the fallback numeric extractor (903 of which contained a number).
+Dedicated audits of GSM8K predictions examine the limitations of numerical exact-match evaluation and generation behavior. The Rule 4 audit now applies the same extraction and review rules to Base, SFT, and GRPO predictions: Base had 258 audited Rule 4 samples with a number, SFT reached Rule 4 on 913 predictions (910 with a number), and GRPO reached Rule 4 on 904 predictions (903 with a number).
 
 Key findings include:
 
-- Among the 903 audited predictions, 29 completions were flagged by heuristic checks for repetitive or abnormal text patterns.
+- Among the 903 GRPO audited predictions, 29 completions were flagged by heuristic checks for repetitive or abnormal text patterns; SFT had 4 flagged completions, while Base had none.
 - Some generations echoed the prompt or instruction instead of answering the original question.
 - The fallback answer extractor could extract numbers from echoed prompts or generated replacement questions.
-- Two confirmed false positives were identified in the GRPO evaluation: example 666 (number taken from the echoed question) and example 166 (number taken from a generated replacement question).
+- Two confirmed false positives were identified in the GRPO evaluation: example 666 (number taken from the echoed question) and example 166 (number from a generated replacement question). The single SFT review candidate (example 664) was retained as correct; Base had no review candidates or false positives.
 - Some responses reached the correct final number despite containing incorrect intermediate reasoning.
 
 These findings highlight an important distinction: matching the reference answer does not necessarily imply correct reasoning.
@@ -115,8 +120,10 @@ These findings highlight an important distinction: matching the reference answer
 Detailed analysis and audit artifacts:
 
 - [GSM8K Failure Analysis](reports/analysis/gsm8k_failure_analysis.md)
-- [Rule 4 Audit Summary](reports/analysis/gsm8k_rule4_audit_summary.md)
-- Rule 4 audit data: `experiments/analysis/gsm8k_rule4_audit.csv`, `experiments/analysis/gsm8k_rule4_audit.jsonl`
+- [Rule 4 Cross-Model Audit](reports/analysis/gsm8k_rule4_cross_model_audit.md)
+- [GRPO Rule 4 Audit Summary](reports/analysis/gsm8k_rule4_audit_summary.md)
+- Base and SFT audit summaries: `reports/analysis/gsm8k_rule4_audit_base_summary.md`, `reports/analysis/gsm8k_rule4_audit_sft_summary.md`
+- Rule 4 audit data: `experiments/analysis/gsm8k_rule4_audit_{base,sft,grpo}.{csv,jsonl}` and the legacy GRPO paths `experiments/analysis/gsm8k_rule4_audit.{csv,jsonl}`
 - Transition cases: `experiments/analysis/gsm8k_transition_cases.jsonl`
 
 ## Project Structure
@@ -135,11 +142,13 @@ Detailed analysis and audit artifacts:
 │   ├── analysis/            # Committed paired-analysis JSON + ignored audit data
 │   └── scratch/             # Ignored smoke tests, backups, temporary runs
 ├── reports/
-│   ├── analysis/            # Human-readable failure analysis reports
+│   ├── analysis/            # Failure analysis and cross-model Rule 4 audit reports
 │   ├── baseline_full.md
 │   ├── sft_comparison.md
 │   ├── grpo_results.md
-│   └── gsm8k_paired_analysis.md
+│   ├── gsm8k_paired_analysis.md
+│   ├── ifeval_paired_analysis.md
+│   └── arc_easy_paired_analysis.md
 ├── scripts/                 # Training, inference, evaluation, and analysis scripts
 ├── src/                     # Core evaluation, reward, and GRPO objective code
 ├── tests/                   # Unit tests (including GRPO objective checks)
@@ -217,6 +226,8 @@ uv run python -m scripts.eval.run --config configs/eval/grpo.yaml --run-id grpo_
 
 # 6. Run paired statistical analysis and failure audits
 uv run python -m scripts.analysis.paired_gsm8k
+uv run python -m scripts.analysis.paired_ifeval
+uv run python -m scripts.analysis.paired_arc_easy
 uv run python -m scripts.analysis.audit_gsm8k_rule4
 uv run python -m scripts.analysis.export_transition_cases
 
@@ -236,6 +247,7 @@ Dataset files, model checkpoints, and large experiment outputs are kept outside 
 
 - Experiments use a relatively small 0.6B-parameter model and limited GPU resources.
 - Each model stage was trained once; reported confidence intervals reflect test-set sampling uncertainty, not training-seed variance.
+- Multiple-comparison corrections and equivalence margins are pre-specified per task family; equivalence conclusions depend on the chosen practical margin (see the paired-analysis reports).
 - The GRPO run is limited to 100 training steps and does not establish the effectiveness of GRPO under broader training conditions.
 - The archived Base evaluation used `float16` and a plain GSM8K prompt, while SFT/GRPO used `bfloat16`, a ChatML-rendered GSM8K prompt, dual stop-token IDs, and (for GRPO GSM8K) `repetition_penalty: 1.1`.
 - GSM8K exact-match evaluation does not verify reasoning correctness.

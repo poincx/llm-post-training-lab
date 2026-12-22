@@ -1,11 +1,11 @@
-# GSM8K Rule 4 Audit
+# GSM8K Rule 4 Audit — GRPO
 
-Audited samples: **903** (rule 4 produced a number).
-One additional prediction reached rule 4 but contained no number (example_id 697) and is excluded.
+Rule 4 reached: **904** predictions; audited samples with a number: **903**.
+1 additional prediction reached rule 4 but contained no number (example_id 697) and is excluded.
 
 ## Key findings
 
-- 14 predictions took the number from the leading prompt echo; only 1 of them is scored correct (example_id 666).
+- 14 predictions took the number from the leading prompt echo; 1 of them are scored correct (example_id 666).
 - 889 predictions took the number from the model completion.
 - 2 predictions took the number from a verbatim question copy inside the completion (example_id 201, 1269); 0 are scored correct.
 - Of the 497 correct predictions, 460 are completion_only, 36 are both, and 1 is question_only.

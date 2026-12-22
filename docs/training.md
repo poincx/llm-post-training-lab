@@ -242,5 +242,7 @@ Several limitations should be considered when interpreting the results:
 
 - [Evaluation Protocol](evaluation-protocol.md)
 - [GSM8K Failure Analysis](../reports/analysis/gsm8k_failure_analysis.md)
-- [Paired Statistical Analysis](../reports/gsm8k_paired_analysis.md)
+- [GSM8K Paired Statistical Analysis](../reports/gsm8k_paired_analysis.md)
+- [IFEval Paired Statistical Analysis](../reports/ifeval_paired_analysis.md)
+- [ARC-Easy Paired Statistical Analysis](../reports/arc_easy_paired_analysis.md)
 - [Project README](../README.md)

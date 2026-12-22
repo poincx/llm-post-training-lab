@@ -12,8 +12,13 @@ and metadata) belong under `experiments/` and should not be committed here.
 | `sft_comparison.md` | `experiments/runs/sft_lora/` and `experiments/runs/baseline_full/` | SFT training/evaluation scripts and configs under `configs/{train,eval}/sft.yaml` |
 | `grpo_results.md` | `experiments/runs/grpo_gsm8k/`, `data/grpo/gsm8k_train.metadata.json` | GRPO training/evaluation scripts and configs under `configs/{train,eval}/grpo.yaml` |
 | `gsm8k_paired_analysis.md` | `experiments/analysis/gsm8k_paired_analysis.json` (committed) | `scripts/analysis/paired_gsm8k.py` |
+| `ifeval_paired_analysis.md` | `experiments/analysis/ifeval_paired_analysis.json` (committed) | `scripts/analysis/paired_ifeval.py` |
+| `arc_easy_paired_analysis.md` | `experiments/analysis/arc_easy_paired_analysis.json` (committed) | `scripts/analysis/paired_arc_easy.py` |
 | `analysis/gsm8k_failure_analysis.md` | `experiments/analysis/gsm8k_rule4_audit.{csv,jsonl}`, `experiments/analysis/gsm8k_transition_cases.jsonl` (ignored local artifacts), `experiments/runs/grpo_gsm8k/eval/gsm8k/` | `scripts/analysis/audit_gsm8k_rule4.py`, `scripts/analysis/export_transition_cases.py` |
 | `analysis/gsm8k_rule4_audit_summary.md` | Generated from `experiments/runs/grpo_gsm8k/eval/gsm8k/{predictions.jsonl,evaluation.json}` (ignored local artifacts) | `scripts/analysis/audit_gsm8k_rule4.py` |
+| `analysis/gsm8k_rule4_audit_base_summary.md` | Generated from `experiments/runs/baseline_full/eval/gsm8k/{predictions.jsonl,evaluation.json}` (ignored local artifacts) | `scripts/analysis/audit_gsm8k_rule4.py` |
+| `analysis/gsm8k_rule4_audit_sft_summary.md` | Generated from `experiments/runs/sft_lora/eval/gsm8k/{predictions.jsonl,evaluation.json}` (ignored local artifacts) | `scripts/analysis/audit_gsm8k_rule4.py` |
+| `analysis/gsm8k_rule4_cross_model_audit.md` | Generated from all three runs' GSM8K `{predictions.jsonl,evaluation.json}` (ignored local artifacts) and `scripts/analysis/gsm8k_audit_decisions.py` | `scripts/analysis/audit_gsm8k_rule4.py` |
 
 ## Link and provenance rules
 

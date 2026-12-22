@@ -29,6 +29,10 @@ SCRIPT_MODULES = {
     ],
     "analysis": [
         "paired_gsm8k",
+        "paired_ifeval",
+        "paired_arc_easy",
+        "paired_stats",
+        "gsm8k_audit_decisions",
         "audit_gsm8k_rule4",
         "export_transition_cases",
     ],

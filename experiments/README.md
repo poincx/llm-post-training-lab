@@ -210,6 +210,8 @@ uv run python -m scripts.utils.check_report_links
 
 ```bash
 uv run python -m scripts.analysis.paired_gsm8k
+uv run python -m scripts.analysis.paired_ifeval
+uv run python -m scripts.analysis.paired_arc_easy
 uv run python -m scripts.analysis.audit_gsm8k_rule4
 uv run python -m scripts.analysis.export_transition_cases
 ```

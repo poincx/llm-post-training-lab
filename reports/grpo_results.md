@@ -134,8 +134,10 @@ one dataset pass.
 
 The experiment has several limitations:
 
-- Only one training run was performed; no multi-seed intervals or significance
-  tests are available.
+- Only one training run was performed; no multi-seed intervals are available
+  (test-set paired significance and equivalence analyses are reported separately
+  in [GSM8K](gsm8k_paired_analysis.md), [IFEval](ifeval_paired_analysis.md), and
+  [ARC-Easy](arc_easy_paired_analysis.md)).
 - The exact-match reward is sparse and does not verify reasoning steps.
 - Some generated completions reached the token limit.
 - Evaluation decoding included repetition penalty 1.1 for GRPO GSM8K, while
@@ -143,8 +145,10 @@ The experiment has several limitations:
   1.0 in all runs.
 - Benchmark contamination from pretraining cannot be ruled out.
 
-Accordingly, the IFEval increases and the small ARC-Easy difference should be
-read as descriptive results from this run, not general capability claims.
+Accordingly, in the paired analyses, the small GRPO − Base differences on
+IFEval and ARC-Easy are not statistically significant (ARC-Easy is equivalent
+within ±1 pp and ±2 pp, whereas IFEval equivalence is not established within
+±2 pp), and they should not be read as general capability gains.
 
 ## 6. Conclusion
 

@@ -137,6 +137,7 @@ The fallback extraction rule is intentionally permissive. It can extract numbers
 Failure cases and extraction artifacts are documented in:
 
 - [GSM8K Failure Analysis](../reports/analysis/gsm8k_failure_analysis.md)
+- [GSM8K Rule 4 Cross-Model Audit](../reports/analysis/gsm8k_rule4_cross_model_audit.md)
 - [Rule 4 Audit Summary](../reports/analysis/gsm8k_rule4_audit_summary.md)
 
 ### 5.2 IFEval
@@ -179,50 +180,80 @@ For the completed experiments, all three model stages have aligned sample IDs, o
 | IFEval   |                541 | Verified                 | Base float16 vs SFT/GRPO bfloat16       |
 | ARC-Easy |              2,376 | Verified                 | Base float16 vs SFT/GRPO bfloat16       |
 
-The GSM8K comparison uses paired statistical methods because each model is evaluated on the same 1,319 examples. Paired tests account for shared example difficulty, but they do not remove differences caused by prompt rendering, model precision, stop-token handling, or repetition penalty.
+The comparisons use paired statistical methods because each model is evaluated on the same examples: 1,319 GSM8K examples, 541 IFEval prompts (834 instructions), and 2,376 ARC-Easy examples. Paired tests account for shared example difficulty, but they do not remove differences caused by prompt rendering, model precision, stop-token handling, or repetition penalty.
 
 ## 7. Statistical Analysis
 
-GSM8K accuracy comparisons use:
+The pairwise comparisons are Base vs SFT, SFT vs GRPO, and Base vs GRPO.
 
 ### 7.1 McNemar Exact Test
 
-The exact two-sided McNemar test is implemented as an exact binomial test on the discordant paired outcomes.
+The exact two-sided McNemar test is implemented as an exact binomial test on the discordant paired outcomes. It is used for GSM8K accuracy, IFEval prompt-level strict/loose accuracy, and ARC-Easy accuracy and unparsed rates.
 
-It evaluates whether the two models have different probabilities of being correct on the same examples.
+It evaluates whether the two models have different probabilities of success on the same paired examples.
 
 ### 7.2 Multiple-Comparison Correction
 
-Holm-Bonferroni correction is applied to the three pairwise comparisons:
+Holm-Bonferroni correction is applied within pre-specified task families:
 
-- Base vs SFT
-- SFT vs GRPO
-- Base vs GRPO
+- GSM8K accuracy: 3 pairwise comparisons;
+- IFEval: 4 metrics × 3 pairwise comparisons = 12 tests for primary p-values, and 12 tests per equivalence margin for TOST p-values;
+- ARC-Easy: 3 pairwise comparisons for accuracy (primary) and a separate 3-comparison family for unparsed rates (secondary); 3 tests per equivalence margin for TOST p-values.
 
 ### 7.3 Paired Bootstrap
 
-Paired bootstrap estimates confidence intervals for accuracy differences.
+Paired bootstrap estimates confidence intervals for paired score differences.
 
 - Bootstrap replicates: 10,000
 - Random seed: 42
-- Confidence level: 95%
-- Resampling unit: evaluation example
-- Resampling method: sample example indices with replacement, using the same sampled indices for both models in each comparison.
+- Confidence levels: 95% for difference inference and 90% for equivalence checks
+- Resampling unit: evaluation example for example-level metrics; prompt for IFEval instruction-level metrics
+- Resampling method: sample indices with replacement, using the same sampled indices for both models in each comparison. For IFEval instruction-level metrics, whole prompt clusters are resampled so within-prompt instruction correlation is preserved.
 
-The resulting confidence intervals describe uncertainty in the paired accuracy differences under the observed evaluation sample.
+The resulting confidence intervals describe uncertainty in the paired differences under the observed evaluation sample.
 
-See [GSM8K Paired Statistical Analysis](../reports/gsm8k_paired_analysis.md).
+### 7.4 IFEval Clustered Instruction-Level Inference
 
-### 7.4 Sensitivity Analysis
+IFEval instruction-level strict/loose accuracy is a micro average over 834 instructions nested in 541 prompts. In addition to paired bootstrap over prompt clusters, the primary test is a cluster-robust paired Wald t test using prompt-level summed differences and instruction-count weights (df = 540). Design effects and effective sample sizes are reported; for the observed paired differences the design effects are approximately 1.00–1.06.
 
-Two confirmed GRPO evaluation false positives (example IDs 166 and 666) were examined separately.
+### 7.5 Equivalence Testing
 
-A sensitivity analysis sets their GRPO scores to zero without modifying the original evaluation outputs.
+Paired TOST equivalence tests are applied with pre-specified practical margins:
+
+- IFEval: ±2 pp primary, ±1 pp sensitivity;
+- ARC-Easy accuracy: ±1 pp primary, ±2 pp sensitivity.
+
+Equivalence is concluded when the TOST p-value (and Holm-adjusted p-value within the task/margin family) is below 0.05 and the 90% bootstrap confidence interval falls within the margin. Failure to reject the null of zero difference is not treated as evidence of equivalence.
+
+### 7.6 ARC-Easy Unparsed Answers
+
+ARC-Easy unparsed answers are counted as incorrect in the official accuracy metric. A secondary paired analysis tests whether unparsed-answer rates differ across model stages using the same exact McNemar and paired bootstrap approach.
+
+### 7.7 GSM8K Sensitivity Analysis and Rule 4 Audit
+
+The Rule 4 answer-extraction audit is applied with the same logic to Base, SFT, and GRPO predictions. It identifies Rule 4 samples, strips exact leading prompt echoes, compares normalized numeric tokens, and flags potential extraction artifacts (prompt echoes, copied questions, degenerate repetition, and `question_only` answers). Scored-correct flagged rows are manually adjudicated in `scripts/analysis/gsm8k_audit_decisions.py`.
+
+Audit coverage:
+
+- Base: 258 predictions reached Rule 4, all 258 contained a number; 0 confirmed false positives.
+- SFT: 913 predictions reached Rule 4, 910 contained a number (3 excluded from detail); 1 scored-correct review candidate (example 664) was retained as correct.
+- GRPO: 904 predictions reached Rule 4, 903 contained a number (1 excluded from detail); 2 scored-correct review candidates (examples 166 and 666) were confirmed false positives.
+
+A supplementary sensitivity analysis sets only the confirmed false positives (GRPO example IDs 166 and 666) to zero without modifying the original evaluation outputs, then recomputes all three pairwise comparisons from scratch:
 
 - Original GRPO accuracy: 790 / 1,319 = 59.89%
 - Adjusted GRPO accuracy: 788 / 1,319 = 59.74%
+- Recomputed SFT vs Base: −14.56 pp, Holm p = 1.24 × 10⁻²¹ (unchanged point estimate)
+- Recomputed GRPO vs SFT: +8.19 pp, 95% CI [+5.23, +11.14], McNemar p = 9.26 × 10⁻⁸, Holm p = 1.85 × 10⁻⁷
+- Recomputed GRPO vs Base: −6.37 pp, 95% CI [−8.87, −3.79], McNemar p = 1.54 × 10⁻⁶, Holm p = 1.54 × 10⁻⁶
 
-This analysis is supplementary and does not replace the official evaluation result. It adjusts point estimates only; McNemar p-values and bootstrap confidence intervals were not recomputed for the adjusted scores.
+The sensitivity analysis recomputes exact McNemar tests, Holm correction over all three comparisons, paired bootstrap confidence intervals, matched-pairs odds ratios, and NNT. It is supplementary and does not replace the official evaluation result; it covers confirmed Rule 4 false positives, not all possible extraction or scoring errors.
+
+See the paired-analysis reports for details:
+
+- [GSM8K Paired Statistical Analysis](../reports/gsm8k_paired_analysis.md)
+- [IFEval Paired Statistical Analysis](../reports/ifeval_paired_analysis.md)
+- [ARC-Easy Paired Statistical Analysis](../reports/arc_easy_paired_analysis.md)
 
 ## 8. Experiment Outputs
 
@@ -265,10 +296,13 @@ and paths/sizes/SHA-256 hashes of ignored large artifacts. `README.md` and
 summary.
 
 Generated analysis artifacts live under `experiments/analysis/`:
-`gsm8k_paired_analysis.json` is committed, while `gsm8k_rule4_audit.csv`,
-`gsm8k_rule4_audit.jsonl`, and `gsm8k_transition_cases.jsonl` are ignored local
-per-sample data regenerated by scripts. Human-readable reports remain under
-`reports/`; report links may point only to Git-tracked evidence.
+`gsm8k_paired_analysis.json`, `ifeval_paired_analysis.json`, and
+`arc_easy_paired_analysis.json` are committed, while the per-model Rule 4 audit
+CSV/JSONL files (`gsm8k_rule4_audit_base.*`, `gsm8k_rule4_audit_sft.*`,
+`gsm8k_rule4_audit_grpo.*`, and legacy GRPO paths `gsm8k_rule4_audit.*`) and
+`gsm8k_transition_cases.jsonl` are ignored local per-sample data regenerated by
+scripts. Human-readable reports remain under `reports/`; report links may point
+only to Git-tracked evidence.
 
 Task-level runtime metadata (ignored local artifacts) records the base model
 revision, revision source, adapter, dtype, device map, evaluation seed, and
@@ -318,6 +352,8 @@ uv run python -m scripts.eval.run --config configs/eval/grpo.yaml --run-id <new_
 - [x] Full GRPO evaluation completed
 - [x] Cross-model sample alignment verified
 - [x] Cross-model protocol differences documented
-- [x] Paired statistical analysis completed
-- [x] GSM8K failure analysis completed
-- [x] GRPO false-positive sensitivity analysis completed
+- [x] GSM8K paired statistical analysis completed
+- [x] IFEval paired and clustered statistical analysis completed
+- [x] ARC-Easy paired and equivalence statistical analysis completed
+- [x] GSM8K Rule 4 cross-model audit completed
+- [x] GSM8K false-positive sensitivity re-inference completed

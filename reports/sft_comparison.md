@@ -59,7 +59,7 @@ the recorded counts reflect each task's evaluated split.
 
 | Metric   |   Base |    SFT |     Delta |
 | -------- | -----: | -----: | --------: |
-| Accuracy | 66.11% | 51.55% | -14.06 pp |
+| Accuracy | 66.11% | 51.55% | -14.56 pp |
 | Correct  |    872 |    680 |      -192 |
 
 ### IFEval
@@ -94,8 +94,10 @@ training configuration did not improve general task performance.
 The model may have experienced capability regression or
 distributional interference.
 
-The ARC-Easy improvement is small and should not be interpreted
-as a statistically significant gain without further testing.
+Subsequent paired testing ([ARC-Easy Paired Statistical Analysis](arc_easy_paired_analysis.md))
+confirmed that this small ARC-Easy difference is not statistically significant
+(Holm-adjusted p = 0.512) and falls within the ±2 pp equivalence margin
+(though ±1 pp equivalence was not established).
 
 ## 6. Generation Behavior
 

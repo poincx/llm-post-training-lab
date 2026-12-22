@@ -52,6 +52,13 @@ from llm_post_training_lab.evaluation.gsm8k import (
     _clean,
     _last_boxed,
 )
+from scripts.analysis.gsm8k_audit_decisions import (
+    CONFIRMED_FALSE_POSITIVES,
+    MODEL_RUN_IDS,
+    MODEL_SLUGS,
+    REVIEW_DECISIONS,
+    is_review_candidate,
+)
 
 INSTRUCTION = (
     "Solve the following math problem. Show your reasoning and put your final "
@@ -281,6 +288,8 @@ def audit_sample(
 
 def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     fieldnames = [
+        "model",
+        "run_id",
         "example_id",
         "prediction_extracted",
         "in_question",
@@ -319,9 +328,55 @@ def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
             file.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
-def build_summary(rows: list[dict[str, Any]]) -> str:
+def audit_model_runs(
+    records: list[dict[str, Any]],
+    evaluation_samples: dict[str, dict[str, Any]],
+    *,
+    model: str,
+    run_id: str,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Audit Rule 4 predictions for one model with dynamic no-number tracking."""
+    rows: list[dict[str, Any]] = []
+    rule4_reached = 0
+    rule4_no_number_ids: list[int] = []
+
+    for record in records:
+        example_id = int(record["index"])
+        sample = evaluation_samples.get(str(example_id))
+        if sample is None:
+            raise ValueError(f"Missing evaluation sample for example_id {example_id}")
+        if not is_rule4(record["prediction"]):
+            continue
+        rule4_reached += 1
+        audited = audit_sample(record, sample)
+        if audited is None:
+            rule4_no_number_ids.append(example_id)
+            continue
+        audited["model"] = model
+        audited["run_id"] = run_id
+        rows.append(audited)
+
+    stats = {
+        "model": model,
+        "run_id": run_id,
+        "rule4_reached": rule4_reached,
+        "rule4_no_number_ids": rule4_no_number_ids,
+        "audited_samples": len(rows),
+    }
+    return rows, stats
+
+
+def build_summary(
+    rows: list[dict[str, Any]],
+    stats: dict[str, Any] | None = None,
+    *,
+    model: str | None = None,
+) -> str:
     def compact_ids(selected: list[dict[str, Any]]) -> str:
         return ", ".join(str(row["example_id"]) for row in selected)
+
+    def compact_no_number_ids(ids: list[int]) -> str:
+        return ", ".join(str(item) for item in ids)
 
     total = len(rows)
     locations = Counter(row["extracted_token_location"] for row in rows)
@@ -338,32 +393,74 @@ def build_summary(rows: list[dict[str, Any]]) -> str:
     correct_completion_only = correct_categories.get("completion_only", 0)
     correct_both = correct_categories.get("both", 0)
 
+    if stats is None:
+        stats = {
+            "rule4_reached": total,
+            "rule4_no_number_ids": [],
+        }
+    no_number_ids = list(stats["rule4_no_number_ids"])
+    if no_number_ids:
+        no_number_sentence = (
+            f"{len(no_number_ids)} additional "
+            f"{'prediction' if len(no_number_ids) == 1 else 'predictions'} "
+            "reached rule 4 but contained no number "
+            f"(example_id {compact_no_number_ids(no_number_ids)}) and "
+            f"{'is' if len(no_number_ids) == 1 else 'are'} excluded."
+        )
+    else:
+        no_number_sentence = (
+            "No additional prediction reached rule 4 without a number."
+        )
+
+    prompt_echo_sentence = (
+        f"{prompt_echo_location} predictions took the number from the leading "
+        f"prompt echo; {correct_question_only} of them are scored correct"
+    )
+    echoed_correct = [
+        row
+        for row in correct_rows
+        if row["extracted_token_location"] == "prompt_echo"
+    ]
+    if echoed_correct:
+        prompt_echo_sentence += f" (example_id {compact_ids(echoed_correct)})"
+    prompt_echo_sentence += "."
+
+    title = "# GSM8K Rule 4 Audit"
+    if model:
+        title += f" — {model}"
+
     lines = [
-        "# GSM8K Rule 4 Audit",
+        title,
         "",
-        f"Audited samples: **{total}** (rule 4 produced a number).",
         (
-            "One additional prediction reached rule 4 but contained no number "
-            "(example_id 697) and is excluded."
+            f"Rule 4 reached: **{stats['rule4_reached']}** predictions; "
+            f"audited samples with a number: **{total}**."
         ),
+        no_number_sentence,
         "",
         "## Key findings",
         "",
-        (
-            f"- {prompt_echo_location} predictions took the number from the "
-            "leading prompt echo; only "
-            f"{correct_question_only} of them is scored correct (example_id 666)."
-        ),
+        f"- {prompt_echo_sentence}",
         (
             f"- {completion_location} predictions took the number from the "
             "model completion."
         ),
-        (
-            f"- {len(inside_copy)} predictions took the number from a verbatim "
-            "question copy inside the completion "
-            f"(example_id {compact_ids(inside_copy)}); "
+    ]
+    if inside_copy:
+        copy_sentence = (
+            f"- {len(inside_copy)} "
+            f"{'prediction' if len(inside_copy) == 1 else 'predictions'} "
+            "took the number from a verbatim question copy inside the "
+            f"completion (example_id {compact_ids(inside_copy)}); "
             f"{inside_copy_correct} are scored correct."
-        ),
+        )
+    else:
+        copy_sentence = (
+            "- No prediction took the number from a verbatim question copy "
+            "inside the completion."
+        )
+    lines += [
+        copy_sentence,
         (
             f"- Of the {len(correct_rows)} correct predictions, "
             f"{correct_completion_only} are completion_only, "
@@ -412,22 +509,20 @@ def build_summary(rows: list[dict[str, Any]]) -> str:
         row for row in rows if row["completion_contains_instruction_copy"]
     ]
 
+    def flag_line(label: str, selected: list[dict[str, Any]]) -> str:
+        suffix = f" ({compact_ids(selected)})" if selected else ""
+        return f"- {label}: **{len(selected)}**{suffix}"
+
     lines += [
         "",
         "## Flags",
         "",
-        (
-            f"- Degenerate repetition: **{len(flagged)}** "
-            f"({compact_ids(flagged)})"
+        flag_line("Degenerate repetition", flagged),
+        flag_line(
+            "Completion contains a verbatim question copy",
+            question_copy,
         ),
-        (
-            f"- Completion contains a verbatim question copy: "
-            f"**{len(question_copy)}** ({compact_ids(question_copy)})"
-        ),
-        (
-            f"- Completion contains the instruction copy: "
-            f"**{len(instruction_copy)}** ({compact_ids(instruction_copy)})"
-        ),
+        flag_line("Completion contains the instruction copy", instruction_copy),
         "",
         "## question_only samples",
         "",
@@ -476,17 +571,169 @@ def build_summary(rows: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def build_cross_model_summary(
+    results: dict[str, dict[str, Any]],
+) -> str:
+    """Build the committed cross-model Rule 4 audit report."""
+    lines = [
+        "# GSM8K Rule 4 Cross-Model Audit",
+        "",
+        (
+            "This report applies the same Rule 4 audit logic to Base, SFT, and "
+            "GRPO predictions. Rule 4 is the fallback numeric extractor used "
+            "when `####`, `\\boxed{}`, and explicit final-answer phrases are "
+            "absent."
+        ),
+        "",
+        "## Overview",
+        "",
+        (
+            "| Model | Rule 4 reached | Rule 4 no number | Audited | Audited correct "
+            "| Audited incorrect | Extracted from prompt echo | question_only "
+            "| completion_only | both | Degenerate flag | Question copy | Instruction copy "
+            "| Flagged correct candidates | Confirmed false positives |"
+        ),
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+
+    for model in ("Base", "SFT", "GRPO"):
+        entry = results[model]
+        rows = entry["rows"]
+        stats = entry["stats"]
+        correct = [row for row in rows if row["is_correct"]]
+        locations = Counter(row["extracted_token_location"] for row in rows)
+        categories = Counter(row["source_category"] for row in rows)
+        flagged_correct = [row for row in rows if is_review_candidate(row)]
+        confirmed = sorted(CONFIRMED_FALSE_POSITIVES[model])
+        lines.append(
+            f"| {model} | {stats['rule4_reached']} | "
+            f"{len(stats['rule4_no_number_ids'])} | {len(rows)} | "
+            f"{len(correct)} | {len(rows) - len(correct)} | "
+            f"{locations.get('prompt_echo', 0)} | {categories.get('question_only', 0)} | "
+            f"{categories.get('completion_only', 0)} | {categories.get('both', 0)} | "
+            f"{sum(1 for row in rows if row['degenerate_repetition'])} | "
+            f"{sum(1 for row in rows if row['completion_contains_question_copy'])} | "
+            f"{sum(1 for row in rows if row['completion_contains_instruction_copy'])} | "
+            f"{len(flagged_correct)} | {len(confirmed)} |"
+        )
+
+    lines += [
+        "",
+        "Rule 4 no-number exclusions:",
+        "",
+    ]
+    for model in ("Base", "SFT", "GRPO"):
+        stats = results[model]["stats"]
+        ids = stats["rule4_no_number_ids"]
+        rendered = ", ".join(str(item) for item in ids) if ids else "none"
+        lines.append(
+            f"- **{model}**: {rendered} (run `{stats['run_id']}`)"
+        )
+
+    lines += [
+        "",
+        "## Scored-correct audit candidates and adjudication",
+        "",
+        (
+            "A scored-correct Rule 4 row is a review candidate when it has a "
+            "degenerate-repetition flag, contains a question/instruction copy, "
+            "is extracted from a prompt echo or copied question, or is "
+            "`question_only`. Candidates were reviewed with the same standard "
+            "used for the original GRPO failure analysis."
+        ),
+        "",
+        "| Model | example_id | extracted | source category | echo kind | degenerate | question copy | instruction copy | verdict | evidence |",
+        "|---|---:|---:|---|---|---|---|---|---|---|",
+    ]
+    for model in ("Base", "SFT", "GRPO"):
+        rows = results[model]["rows"]
+        candidates = sorted(
+            [row for row in rows if is_review_candidate(row)],
+            key=lambda row: int(row["example_id"]),
+        )
+        for row in candidates:
+            example_id = int(row["example_id"])
+            decision = REVIEW_DECISIONS[model].get(example_id)
+            if decision is None:
+                raise ValueError(
+                    f"Missing review decision for {model} example {example_id}"
+                )
+            lines.append(
+                f"| {model} | {example_id} | {row['prediction_extracted']} | "
+                f"{row['source_category']} | {row['prompt_echo_kind']} | "
+                f"{row['degenerate_repetition']} | "
+                f"{row['completion_contains_question_copy']} | "
+                f"{row['completion_contains_instruction_copy']} | "
+                f"{decision['verdict']} | {decision['reason']} |"
+            )
+
+    lines += [
+        "",
+        "## Confirmed false positives used in sensitivity re-inference",
+        "",
+        (
+            f"- Base: {sorted(CONFIRMED_FALSE_POSITIVES['Base']) or 'none'}; "
+            f"SFT: {sorted(CONFIRMED_FALSE_POSITIVES['SFT']) or 'none'}; "
+            f"GRPO: {sorted(CONFIRMED_FALSE_POSITIVES['GRPO'])}."
+        ),
+        (
+            "- Only confirmed false positives are set to zero in the complete "
+            "re-inference sensitivity analysis in "
+            "`experiments/analysis/gsm8k_paired_analysis.json`."
+        ),
+        (
+            "- Rule 4 no-number predictions are already scored incorrect by "
+            "the evaluation; they are excluded from audit detail only."
+        ),
+        "",
+        "## Method",
+        "",
+        (
+            "- Audit logic is shared across models by "
+            "`scripts/analysis/audit_gsm8k_rule4.py`: a prediction is included "
+            "when `extract_gsm8k_answer` reaches rule 4 and finds a number."
+        ),
+        (
+            "- Leading exact prompt echoes are stripped before completing "
+            "numeric token matching; numbers are normalized numeric tokens, "
+            "not semantic or substring matches."
+        ),
+        (
+            "- The archived Base prompt differs from the ChatML prompt used "
+            "by SFT and GRPO, as documented in the evaluation protocol; this "
+            "audit compares outputs under each model's actual archived "
+            "protocol."
+        ),
+        (
+            "- Heuristic flags identify review candidates, not confirmed false "
+            "positives by themselves; adjudication is recorded in "
+            "`scripts/analysis/gsm8k_audit_decisions.py`."
+        ),
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
+        "--models",
+        nargs="+",
+        choices=["Base", "SFT", "GRPO"],
+        default=["Base", "SFT", "GRPO"],
+        help="Model stages to audit (default: all three).",
+    )
+    parser.add_argument(
         "--predictions",
         type=Path,
-        default=Path("experiments/runs/grpo_gsm8k/eval/gsm8k/predictions.jsonl"),
+        default=None,
+        help="Prediction JSONL override (requires exactly one --models entry).",
     )
     parser.add_argument(
         "--evaluation",
         type=Path,
-        default=Path("experiments/runs/grpo_gsm8k/eval/gsm8k/evaluation.json"),
+        default=None,
+        help="Evaluation JSON override (requires exactly one --models entry).",
     )
     parser.add_argument(
         "--output-dir",
@@ -498,47 +745,87 @@ def main() -> None:
         "--report-dir",
         type=Path,
         default=Path("reports/analysis"),
-        help="Directory for the Markdown audit summary report.",
+        help="Directory for the Markdown audit summary reports.",
     )
     args = parser.parse_args()
 
+    if (args.predictions is not None or args.evaluation is not None) and (
+        len(args.models) != 1
+    ):
+        parser.error("--predictions/--evaluation require exactly one --models entry")
+
     project_root = Path(__file__).resolve().parents[2]
-    predictions_path = project_root / args.predictions
-    evaluation_path = project_root / args.evaluation
     output_dir = project_root / args.output_dir
     report_dir = project_root / args.report_dir
-
-    records = read_jsonl(predictions_path)
-    evaluation = json.loads(evaluation_path.read_text(encoding="utf-8"))
-    evaluation_samples = {
-        str(sample["example_id"]): sample for sample in evaluation["samples"]
-    }
-
-    rows = []
-    for record in records:
-        sample = evaluation_samples[str(record["index"])]
-        audited = audit_sample(record, sample)
-        if audited is not None:
-            rows.append(audited)
-
     output_dir.mkdir(parents=True, exist_ok=True)
     report_dir.mkdir(parents=True, exist_ok=True)
 
-    csv_path = output_dir / "gsm8k_rule4_audit.csv"
-    jsonl_path = output_dir / "gsm8k_rule4_audit.jsonl"
-    summary_path = report_dir / "gsm8k_rule4_audit_summary.md"
+    results: dict[str, dict[str, Any]] = {}
+    for model in args.models:
+        run_id = MODEL_RUN_IDS[model]
+        predictions_path = (
+            project_root / args.predictions
+            if args.predictions is not None
+            else project_root
+            / "experiments/runs"
+            / run_id
+            / "eval/gsm8k/predictions.jsonl"
+        )
+        evaluation_path = (
+            project_root / args.evaluation
+            if args.evaluation is not None
+            else project_root
+            / "experiments/runs"
+            / run_id
+            / "eval/gsm8k/evaluation.json"
+        )
+        records = read_jsonl(predictions_path)
+        evaluation = json.loads(evaluation_path.read_text(encoding="utf-8"))
+        evaluation_samples = {
+            str(sample["example_id"]): sample for sample in evaluation["samples"]
+        }
+        rows, stats = audit_model_runs(
+            records,
+            evaluation_samples,
+            model=model,
+            run_id=run_id,
+        )
+        results[model] = {
+            "rows": rows,
+            "stats": stats,
+            "predictions_path": predictions_path,
+            "evaluation_path": evaluation_path,
+        }
 
-    write_csv(csv_path, rows)
-    write_jsonl(jsonl_path, rows)
-    summary_path.write_text(build_summary(rows) + "\n", encoding="utf-8")
+        slug = MODEL_SLUGS[model]
+        write_csv(output_dir / f"gsm8k_rule4_audit_{slug}.csv", rows)
+        write_jsonl(output_dir / f"gsm8k_rule4_audit_{slug}.jsonl", rows)
+        if model == "GRPO":
+            # Preserve the historical GRPO audit paths used by existing reports.
+            write_csv(output_dir / "gsm8k_rule4_audit.csv", rows)
+            write_jsonl(output_dir / "gsm8k_rule4_audit.jsonl", rows)
+            summary_path = report_dir / "gsm8k_rule4_audit_summary.md"
+        else:
+            summary_path = report_dir / f"gsm8k_rule4_audit_{slug}_summary.md"
+        summary_path.write_text(
+            build_summary(rows, stats, model=model) + "\n",
+            encoding="utf-8",
+        )
+        print(
+            f"{model}: rule4_reached={stats['rule4_reached']}, "
+            f"audited={stats['audited_samples']}, "
+            f"no_number={len(stats['rule4_no_number_ids'])}"
+        )
+        print(f"  CSV: {output_dir / f'gsm8k_rule4_audit_{slug}.csv'}")
+        print(f"  Report: {summary_path}")
 
-    print(f"Audited: {len(rows)}")
-    print("Categories:")
-    for category, count in Counter(row["source_category"] for row in rows).most_common():
-        print(f"  {category}: {count}")
-    print(f"CSV: {csv_path}")
-    print(f"JSONL: {jsonl_path}")
-    print(f"Summary: {summary_path}")
+    if len(results) > 1:
+        cross_model_path = report_dir / "gsm8k_rule4_cross_model_audit.md"
+        cross_model_path.write_text(
+            build_cross_model_summary(results) + "\n",
+            encoding="utf-8",
+        )
+        print(f"Cross-model report: {cross_model_path}")
 
 
 if __name__ == "__main__":
