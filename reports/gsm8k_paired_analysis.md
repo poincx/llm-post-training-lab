@@ -1,6 +1,6 @@
 # GSM8K 配对统计分析
 
-本文档是 `reports/gsm8k_paired_analysis.json` 的可读版本，记录 Base、SFT、GRPO 三个模型在 GSM8K test 上的配对比较方法、置信区间、效应大小和敏感性分析。数值由 `scripts/analyze_paired_gsm8k.py` 生成；手工修改 JSON 后应重新运行脚本，而不是直接编辑 JSON。
+本文档是 `experiments/analysis/gsm8k_paired_analysis.json` 的可读版本，记录 Base、SFT、GRPO 三个模型在 GSM8K test 上的配对比较方法、置信区间、效应大小和敏感性分析。数值由 `scripts/analysis/paired_gsm8k.py` 生成；手工修改 JSON 后应重新运行脚本，而不是直接编辑 JSON。
 
 ## 0. 结论摘要
 
@@ -18,9 +18,9 @@
 | 样本数 | 1,319 |
 | 配对变量 | 同一 `example_id` 上的 exact-match 分数（0/1） |
 | 比较 | Base → SFT、SFT → GRPO、Base → GRPO |
-| 原始分数 | `experiments/*/gsm8k/evaluation.json` |
-| 分析脚本 | `scripts/analyze_paired_gsm8k.py` |
-| 机器可读结果 | `reports/gsm8k_paired_analysis.json` |
+| 原始分数 | `experiments/runs/*/eval/gsm8k/evaluation.json` |
+| 分析脚本 | `scripts/analysis/paired_gsm8k.py` |
+| 机器可读结果 | `experiments/analysis/gsm8k_paired_analysis.json` |
 
 对每个样本定义：
 
@@ -143,13 +143,13 @@ SE(log OR) = sqrt(1/b + 1/c)
 ## 6. 复现
 
 ```bash
-uv run python scripts/analyze_paired_gsm8k.py
+uv run python -m scripts.analysis.paired_gsm8k
 ```
 
-脚本会读取以下评测文件，并写入 `reports/gsm8k_paired_analysis.json`：
+脚本会读取以下评测文件，并写入 `experiments/analysis/gsm8k_paired_analysis.json`：
 
-- `experiments/baseline_full/gsm8k/evaluation.json`
-- `experiments/sft_lora_full/gsm8k/evaluation.json`
-- `experiments/grpo_gsm8k_full/gsm8k/evaluation.json`
+- `experiments/runs/baseline_full/eval/gsm8k/evaluation.json`
+- `experiments/runs/sft_lora/eval/gsm8k/evaluation.json`
+- `experiments/runs/grpo_gsm8k/eval/gsm8k/evaluation.json`
 
 本文档中的表格来自该 JSON；如需更新数值，请先重新运行脚本，再同步更新本文档。

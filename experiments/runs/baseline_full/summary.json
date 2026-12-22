@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "run_id": "baseline_full",
+  "kind": "baseline",
+  "tasks": {
+    "gsm8k": {
+      "task": "gsm8k",
+      "num_examples": 1319,
+      "metrics": {
+        "accuracy": 0.6611068991660348,
+        "correct": 872.0,
+        "incorrect": 447.0
+      }
+    },
+    "ifeval": {
+      "task": "ifeval",
+      "num_examples": 541,
+      "metrics": {
+        "prompt_level_strict_accuracy": 0.1589648798521257,
+        "instruction_level_strict_accuracy": 0.2853717026378897,
+        "prompt_level_loose_accuracy": 0.1756007393715342,
+        "instruction_level_loose_accuracy": 0.302158273381295
+      }
+    },
+    "arc_easy": {
+      "task": "arc_easy",
+      "num_examples": 2376,
+      "metrics": {
+        "accuracy": 0.7769360269360269,
+        "correct": 1846.0,
+        "incorrect": 530.0,
+        "unparsed": 98.0
+      }
+    }
+  }
+}

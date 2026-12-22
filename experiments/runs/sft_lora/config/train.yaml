@@ -1,0 +1,61 @@
+experiment:
+  name: sft_lora
+  description: Qwen3-0.6B-Base with Tulu3 LoRA SFT
+  run_id: sft_lora
+
+model:
+  id: Qwen/Qwen3-0.6B-Base
+  revision: da87bfb608c14b7cf20ba1ce41287e8de496c0cd
+  dtype: bfloat16
+  device_map: auto
+
+dataset:
+  train_file: data/tulu3/train.jsonl
+  eval_file: data/tulu3/validation.jsonl
+  max_train_samples: 0
+  max_eval_samples: 0
+
+training:
+  num_train_epochs: 2
+  max_steps: -1
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 16
+  learning_rate: 2.0e-4
+  lr_scheduler_type: cosine
+  warmup_steps: 20
+  weight_decay: 0.01
+  max_length: 2048
+  assistant_only_loss: true
+  packing: false
+  bf16: true
+  fp16: false
+  activation_checkpointing: true
+  activation_checkpointing_kwargs:
+    use_reentrant: false
+  eval_strategy: steps
+  eval_steps: 100
+  seed: 42
+  data_seed: 42
+
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  bias: none
+  task_type: CAUSAL_LM
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+logging:
+  save_strategy: steps
+  save_steps: 100
+  save_total_limit: 2
+  logging_steps: 10
+  report_to: none

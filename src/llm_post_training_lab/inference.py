@@ -3,19 +3,51 @@ from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 MODEL_ID = "Qwen/Qwen3-0.6B-Base"
+DTYPE_MAP = {
+    "float16": torch.float16,
+    "bfloat16": torch.bfloat16,
+    "float32": torch.float32,
+}
+
+
+def resolve_dtype(dtype: str | torch.dtype) -> torch.dtype:
+    if isinstance(dtype, torch.dtype):
+        return dtype
+    try:
+        return DTYPE_MAP[dtype]
+    except KeyError as exc:
+        supported = ", ".join(sorted(DTYPE_MAP))
+        raise ValueError(
+            f"Unsupported dtype: {dtype!r}. Use one of: {supported}"
+        ) from exc
 
 
 class LLMInference:
-    def __init__(self, model_id: str = MODEL_ID, adapter_id: str | None = None):
+    def __init__(
+        self,
+        model_id: str = MODEL_ID,
+        adapter_id: str | None = None,
+        dtype: str | torch.dtype = "bfloat16",
+        device_map: str = "auto",
+        revision: str | None = None,
+    ):
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.dtype = resolve_dtype(dtype)
+        self.device_map = device_map
+        self.revision = revision
 
         tokenizer_id = adapter_id or model_id
-        self.tokenizer = AutoTokenizer.from_pretrained(tokenizer_id)
+        tokenizer_revision = revision if tokenizer_id == model_id else None
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            tokenizer_id,
+            revision=tokenizer_revision,
+        )
 
         self.model = AutoModelForCausalLM.from_pretrained(
             model_id,
-            dtype=torch.bfloat16 if self.device == "cuda" else torch.float32,
-            device_map="auto",
+            dtype=self.dtype,
+            device_map=self.device_map,
+            revision=self.revision,
         )
 
         if adapter_id:

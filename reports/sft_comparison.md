@@ -17,11 +17,13 @@
 - Evaluation/checkpoint cadence: every 100 steps; retain up to 2 checkpoints
 - LoRA: rank 16, alpha 32, dropout 0.05, bias `none`; target modules `q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`
 - Assistant response terminator: `<|endoftext|>` (151643)
-- Evaluation protocol: Same as M2 baseline
+- Evaluation tasks, dataset splits, generation limits, and greedy decoding: same as M2 baseline
+- Protocol differences from the archived Base run: SFT used `bfloat16` and a ChatML-rendered GSM8K prompt with dual stop tokens, whereas Base used `float16`, a plain GSM8K prompt, and a single EOS stop token (see `docs/evaluation-protocol.md`)
 - Decoding: Greedy
 
-Training configuration is defined in `scripts/train_sft.py`; the experiment
-manifest is `configs/sft.yaml`. The adapter is saved at `experiments/sft_lora`.
+Training configuration is defined in `configs/train/sft.yaml` and executed by
+`scripts/train/sft.py`; the evaluation manifest is `configs/eval/sft.yaml`. The
+adapter is saved at `experiments/runs/sft_lora/train/`.
 
 ## 2. Training Results
 
@@ -39,7 +41,7 @@ The full evaluation used `sample_size: 0` (full configured test split) with
 seed 42. All tasks used greedy decoding (`do_sample: false`). Generation
 limits were 512 new tokens for GSM8K, 1,024 for IFEval, and 16 for ARC-Easy.
 The recorded example counts and runtimes below come from
-`experiments/sft_lora_full/experiment_metadata.json`.
+`experiments/runs/sft_lora/experiment_metadata.json` (ignored local artifact; hash in `metadata.json`).
 
 | Task     | Examples | Model load (s) | Inference (s) | Total (s) | Peak GPU memory (MB) |
 | -------- | -------: | -------------: | ------------: | --------: | -------------------: |
@@ -48,7 +50,7 @@ The recorded example counts and runtimes below come from
 | ARC-Easy |    2,376 |           3.10 |        207.05 |    210.15 |             1,215.44 |
 
 Evaluation manifest model: `Qwen/Qwen3-0.6B-Base` with adapter
-`experiments/sft_lora`. `sample_size: 0` means no subsampling was requested;
+`experiments/runs/sft_lora/train/`. `sample_size: 0` means no subsampling was requested;
 the recorded counts reflect each task's evaluated split.
 
 ## 4. Downstream Evaluation

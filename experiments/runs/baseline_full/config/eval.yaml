@@ -1,0 +1,51 @@
+experiment:
+  name: baseline_full
+  description: Qwen3-0.6B-Base full evaluation baseline
+  output_dir: experiments/baseline_full
+
+model:
+  id: Qwen/Qwen3-0.6B-Base
+  dtype: float16
+  device_map: auto
+
+evaluation:
+  sample_size: 0
+  seed: 42
+
+  tasks:
+    gsm8k:
+      enabled: true
+      dataset:
+        id: openai/gsm8k
+        config: main
+        split: test
+      generation:
+        max_new_tokens: 512
+        do_sample: false
+      metrics:
+        - accuracy
+    ifeval:
+      enabled: true
+      dataset:
+        id: google/IFEval
+        split: train
+      generation:
+        max_new_tokens: 1024
+        do_sample: false
+      metrics:
+        - prompt_level_strict_accuracy
+        - instruction_level_strict_accuracy
+        - prompt_level_loose_accuracy
+        - instruction_level_loose_accuracy
+
+    arc_easy:
+      enabled: true
+      dataset:
+        id: allenai/ai2_arc
+        config: ARC-Easy
+        split: test
+      generation:
+        max_new_tokens: 16
+        do_sample: false
+      metrics:
+        - accuracy

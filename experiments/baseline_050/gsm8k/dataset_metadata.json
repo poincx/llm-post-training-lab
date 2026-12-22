@@ -1,9 +1,0 @@
-{
-  "dataset_id": "openai/gsm8k",
-  "dataset_config": "main",
-  "split": "test",
-  "revision": "740312add88f781978c0658806c59bc2815b9866",
-  "fingerprint": "415204891c496fb7",
-  "num_examples": 50,
-  "selection": "first 50 examples"
-}

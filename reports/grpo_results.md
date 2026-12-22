@@ -18,9 +18,12 @@
 | Generation settings     | Temperature 0.7, top-p 0.9, repetition penalty 1.1                              |
 | LoRA                    | Rank 8, alpha 16, dropout 0.05; attention and MLP projection modules            |
 
-The run configuration is `configs/grpo.yaml`; data conversion is performed by
-`scripts/prepare_grpo_gsm8k.py`. Dataset preparation metadata records all 7,473
-training examples and the source revision in `data/grpo/gsm8k_train.metadata.json`.
+The run configuration is `configs/train/grpo.yaml`; data conversion is performed by
+`scripts/prepare/grpo_gsm8k.py`. Dataset preparation metadata records all 7,473
+training examples, the source revision, and input/output JSONL SHA-256 checksums
+in `data/grpo/gsm8k_train.metadata.json`, with source fields marked
+`retroactive_file_hash`. The checksums were computed after the completed
+experiment from the surviving local files.
 The training prompt contains the question; the `answer` column contains the
 reference final answer used by the binary exact-match reward. The reference
 reasoning text is not included in the reward target.
@@ -40,9 +43,9 @@ same reward have zero relative advantages and provide no policy-gradient signal.
 | Samples per second                |                                   0.348 |
 | Steps per second                  |                                   0.087 |
 | Final epoch fraction              |                                 0.01338 |
-| Final checkpoint                  | `experiments/grpo_gsm8k/checkpoint-100` |
+| Final checkpoint                  | `experiments/runs/grpo_gsm8k/train/checkpoint-100` |
 
-The trainer state is saved in `experiments/grpo_gsm8k/trainer_state.json`.
+The trainer state is saved in `experiments/runs/grpo_gsm8k/train/trainer_state.json`.
 The reported epoch fraction means that 100 optimizer steps covered only about
 1.34% of a pass over the dataset under this run's sampling configuration. The
 training loss is the trainer's GRPO objective value and is not directly
@@ -66,7 +69,7 @@ interpreting answer extraction and reward behavior.
 
 All evaluations used the full configured splits with greedy decoding. The
 dataset sizes and timing below come from
-`experiments/grpo_gsm8k_full/experiment_metadata.json`.
+`experiments/runs/grpo_gsm8k/experiment_metadata.json` (ignored local artifact; hash in `metadata.json`).
 
 | Task     | Examples | Model load (s) | Inference (s) | Total (s) | Peak GPU memory (MB) |
 | -------- | -------: | -------------: | ------------: | --------: | -------------------: |
@@ -74,12 +77,13 @@ dataset sizes and timing below come from
 | IFEval   |      541 |           5.05 |      8,833.81 |  8,838.86 |             1,316.54 |
 | ARC-Easy |    2,376 |           3.25 |        629.82 |    633.07 |             1,196.19 |
 
-Evaluation settings are defined in `configs/grpo_eval.yaml`: generation limits
+Evaluation settings are defined in `configs/eval/grpo.yaml`: generation limits
 are 512, 1,024, and 16 new tokens for GSM8K, IFEval, and ARC-Easy respectively.
-GSM8K and ARC-Easy additionally use repetition penalty 1.1. The Base and SFT
-manifests do not set a repetition penalty, so their decoding settings are not
-identical in this respect. Scores below are the recorded results; comparisons
-that depend on small differences should account for this protocol variation.
+GSM8K additionally uses repetition penalty 1.1. The Base and SFT manifests do
+not set a repetition penalty, so their GSM8K decoding settings are not
+identical in this respect; IFEval and ARC-Easy use the default 1.0 in all
+three runs. Scores below are the recorded results; comparisons that depend on
+small differences should account for this protocol variation.
 
 ## 4. Downstream Evaluation
 
@@ -117,7 +121,7 @@ ARC-Easy accuracy was close to Base. The evaluator counts unparsed answers as
 incorrect.
 
 Prediction and evaluation artifacts are stored per task in
-`experiments/grpo_gsm8k_full/{gsm8k,ifeval,arc_easy}/` as `predictions.jsonl`
+`experiments/runs/grpo_gsm8k/eval/{gsm8k,ifeval,arc_easy}/` as `predictions.jsonl`
 and `evaluation.json`.
 
 ## 5. Interpretation and Limitations
@@ -134,8 +138,9 @@ The experiment has several limitations:
   tests are available.
 - The exact-match reward is sparse and does not verify reasoning steps.
 - Some generated completions reached the token limit.
-- Evaluation decoding included repetition penalty 1.1 for GRPO GSM8K and
-  ARC-Easy, while the Base and SFT manifests omit it.
+- Evaluation decoding included repetition penalty 1.1 for GRPO GSM8K, while
+  the Base and SFT manifests omit it; IFEval and ARC-Easy use the default
+  1.0 in all runs.
 - Benchmark contamination from pretraining cannot be ruled out.
 
 Accordingly, the IFEval increases and the small ARC-Easy difference should be
@@ -155,23 +160,33 @@ mathematical reasoning improvement over the Base model.
 
 | Component                  | Location                                                             |
 | -------------------------- | -------------------------------------------------------------------- |
-| GRPO configuration         | `configs/grpo.yaml`                                                  |
-| Evaluation configuration   | `configs/grpo_eval.yaml`                                             |
+| GRPO configuration         | `configs/train/grpo.yaml`                                                  |
+| Evaluation configuration   | `configs/eval/grpo.yaml`                                             |
 | Training data and metadata | `data/grpo/gsm8k_train.jsonl`, `data/grpo/gsm8k_train.metadata.json` |
-| Training script            | `scripts/train_grpo.py`                                              |
+| Training script            | `scripts/train/grpo.py`                                              |
 | Reward implementation      | `src/llm_post_training_lab/objectives/rewards.py`                    |
-| Trainer state and adapter  | `experiments/grpo_gsm8k/`                                            |
-| Evaluation outputs         | `experiments/grpo_gsm8k_full/`                                       |
+| Trainer state and adapter  | `experiments/runs/grpo_gsm8k/train/`                                 |
+| Evaluation outputs         | `experiments/runs/grpo_gsm8k/eval/`                                  |
 
 Training command:
 
 ```bash
-uv run python -m scripts.train_grpo \
+uv run python -m scripts.train.grpo \
+    --config configs/train/grpo.yaml \
     --max-steps 100 \
-    --output-dir experiments/grpo_gsm8k
+    --run-id grpo_gsm8k_repro
 ```
 
-The model ID is recorded, but its exact Hub revision and the training JSONL
-checksum are not recorded in the available experiment metadata. Preserve those,
-along with the lockfile and environment metadata, for a bitwise or exact
-reproduction attempt.
+The archived run uses `run_id: grpo_gsm8k`; reruns must use a new `run_id` so
+the archived evidence stays immutable.
+
+The base model Hub revision is pinned in the current configs to
+`da87bfb608c14b7cf20ba1ce41287e8de496c0cd` and recorded in the experiment and
+task metadata. For the archived runs this revision was inferred after the fact
+from the local Hugging Face cache and is marked `retroactive_local_cache`
+rather than having been captured at run time. The archived training JSONL
+checksum is
+`8e8e17ea9cb30cd7a6e32907fefb246ddb7a930077ab6b3d4934d121372fef90`
+(computed from the surviving file after the run and recorded with
+`output_sha256_source: "retroactive_file_hash"`). Preserve the lockfile and
+environment metadata as well for a bitwise or exact reproduction attempt.

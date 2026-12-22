@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "run_id": "grpo_gsm8k",
+  "kind": "grpo",
+  "tasks": {
+    "gsm8k": {
+      "task": "gsm8k",
+      "num_examples": 1319,
+      "metrics": {
+        "accuracy": 0.5989385898407885,
+        "correct": 790.0,
+        "incorrect": 529.0
+      }
+    },
+    "ifeval": {
+      "task": "ifeval",
+      "num_examples": 541,
+      "metrics": {
+        "prompt_level_strict_accuracy": 0.16266173752310537,
+        "instruction_level_strict_accuracy": 0.29136690647482016,
+        "prompt_level_loose_accuracy": 0.18484288354898337,
+        "instruction_level_loose_accuracy": 0.3117505995203837
+      }
+    },
+    "arc_easy": {
+      "task": "arc_easy",
+      "num_examples": 2376,
+      "metrics": {
+        "accuracy": 0.7777777777777778,
+        "correct": 1848.0,
+        "incorrect": 528.0,
+        "unparsed": 97.0
+      }
+    }
+  }
+}

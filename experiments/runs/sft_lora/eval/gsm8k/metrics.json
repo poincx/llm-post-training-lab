@@ -1,0 +1,9 @@
+{
+  "task": "gsm8k",
+  "num_examples": 1319,
+  "metrics": {
+    "accuracy": 0.5155420773313116,
+    "correct": 680.0,
+    "incorrect": 639.0
+  }
+}

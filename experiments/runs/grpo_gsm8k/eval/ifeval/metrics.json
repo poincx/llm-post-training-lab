@@ -1,0 +1,10 @@
+{
+  "task": "ifeval",
+  "num_examples": 541,
+  "metrics": {
+    "prompt_level_strict_accuracy": 0.16266173752310537,
+    "instruction_level_strict_accuracy": 0.29136690647482016,
+    "prompt_level_loose_accuracy": 0.18484288354898337,
+    "instruction_level_loose_accuracy": 0.3117505995203837
+  }
+}

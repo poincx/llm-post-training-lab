@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "run_id": "sft_lora",
+  "kind": "sft",
+  "tasks": {
+    "gsm8k": {
+      "task": "gsm8k",
+      "num_examples": 1319,
+      "metrics": {
+        "accuracy": 0.5155420773313116,
+        "correct": 680.0,
+        "incorrect": 639.0
+      }
+    },
+    "ifeval": {
+      "task": "ifeval",
+      "num_examples": 541,
+      "metrics": {
+        "prompt_level_strict_accuracy": 0.09426987060998152,
+        "instruction_level_strict_accuracy": 0.15587529976019185,
+        "prompt_level_loose_accuracy": 0.09981515711645102,
+        "instruction_level_loose_accuracy": 0.1606714628297362
+      }
+    },
+    "arc_easy": {
+      "task": "arc_easy",
+      "num_examples": 2376,
+      "metrics": {
+        "accuracy": 0.7845117845117845,
+        "correct": 1864.0,
+        "incorrect": 512.0,
+        "unparsed": 86.0
+      }
+    }
+  }
+}

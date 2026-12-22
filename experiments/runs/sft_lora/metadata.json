@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "run_id": "sft_lora",
+  "kind": "sft",
+  "created_at": "2026-12-07T20:25:02+08:00",
+  "git": {
+    "commit": "3841d88a0636f60ce8aab93de93d91c93899f29c",
+    "dirty": false,
+    "provenance": "completion_commit; worktree state at run time was not recorded"
+  },
+  "environment": {
+    "timestamp": "2026-12-19T08:55:22.588109+00:00",
+    "python_version": "3.14.10",
+    "platform": "Linux-7.3.9-2-cachyos-x86_64-with-glibc2.44",
+    "torch_version": "2.15.0+cu134",
+    "cuda_version": "13.4",
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "transformers_version": "5.23.0",
+    "datasets_version": "5.2.0",
+    "git_commit": "d77de2e9beac9afec6d83d4f4a109b77ba45f178",
+    "provenance": "collected from the local workspace during archival migration; not captured at run time"
+  },
+  "base_model": {
+    "id": "Qwen/Qwen3-0.6B-Base",
+    "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+    "revision_source": "retroactive_local_cache"
+  },
+  "configs": [
+    {
+      "path": "config/train.yaml",
+      "sha256": "f5ac44ed3dbcd9e0de5b9d4df4c937cc8255fdf07beb52c155345f3ac83e1491"
+    },
+    {
+      "path": "config/eval.yaml",
+      "sha256": "c1453fbf8d8240eb285c29f39f55af739e4f151dbc59c95879fadfe01553bcf9"
+    }
+  ],
+  "adapter": {
+    "path": "train/adapter_model.safetensors",
+    "sha256": "7224d7374d75fa2c25bff729ac93516e1df612727d816d7dbcecc2f270138ef9"
+  },
+  "evaluation": {
+    "tasks": [
+      "gsm8k",
+      "ifeval",
+      "arc_easy"
+    ],
+    "sample_size": 0
+  },
+  "artifacts": [
+    {
+      "path": "eval/arc_easy/evaluation.json",
+      "sha256": "a0b7d41f7e5633a575812d3a626171ad9b87a453e61e4eff4077d824a7e1bb99",
+      "size_bytes": 570706
+    },
+    {
+      "path": "eval/arc_easy/predictions.jsonl",
+      "sha256": "e5fe9e7910d0f99e5c1acb357a0879dde3a4218cb00437ca547f98be4d1354cd",
+      "size_bytes": 1814657
+    },
+    {
+      "path": "eval/arc_easy/run_metadata.json",
+      "sha256": "ae390a7fdc4d71cefb65a4a295ce04c6d8eafde6fe5492671738cf76b4640fe5",
+      "size_bytes": 343
+    },
+    {
+      "path": "eval/gsm8k/evaluation.json",
+      "sha256": "24e75342866a672eb358677e3449bcd21b55f1762afb0cab067869ecbc946868",
+      "size_bytes": 281844
+    },
+    {
+      "path": "eval/gsm8k/predictions.jsonl",
+      "sha256": "b911f3df50ed2e388826b8566a6bc043fdc4ab2368745a61eeb9aa46a00b3b89",
+      "size_bytes": 1447776
+    },
+    {
+      "path": "eval/gsm8k/run_metadata.json",
+      "sha256": "a7b8c837270948cabbc6c43dd9ceff29e84fb7e1ce47242d6cad2871b3db5f8a",
+      "size_bytes": 346
+    },
+    {
+      "path": "eval/ifeval/evaluation.json",
+      "sha256": "5c2812a5b959fffac1800b3f08059a0d2a08eb95d035078602e2b7bf5ecba019",
+      "size_bytes": 1441561
+    },
+    {
+      "path": "eval/ifeval/predictions.jsonl",
+      "sha256": "81208462635dce05f6f11932dc9a2a678dacf4c2a91539424e91a1021872bffa",
+      "size_bytes": 1342300
+    },
+    {
+      "path": "eval/ifeval/run_metadata.json",
+      "sha256": "4c97abb9fd2443085cf9136358adafafdfc09c77530d63d4c946eb3b43cd6219",
+      "size_bytes": 347
+    },
+    {
+      "path": "experiment_metadata.json",
+      "sha256": "0c94f994342694869fa22e34458b45e2643dd48d0702389b4e8d620237a98eae",
+      "size_bytes": 1098
+    },
+    {
+      "path": "train/README.md",
+      "sha256": "630db9ab3c9678d89def44bf6dda73975f407ae5b130ea451adc4b14b3cee6c5",
+      "size_bytes": 1539
+    },
+    {
+      "path": "train/adapter_config.json",
+      "sha256": "90e0510b780c015fe32d07124c448c794f3a9f1b4d82f68ce32056358da93e96",
+      "size_bytes": 1200
+    },
+    {
+      "path": "train/adapter_model.safetensors",
+      "sha256": "7224d7374d75fa2c25bff729ac93516e1df612727d816d7dbcecc2f270138ef9",
+      "size_bytes": 40422168
+    },
+    {
+      "path": "train/chat_template.jinja",
+      "sha256": "f1079ebd99bb9f746d360b98b6cd6df4181f48ec8d971f4d10e49bb494f57ce8",
+      "size_bytes": 416
+    },
+    {
+      "path": "train/checkpoint-500/README.md",
+      "sha256": "e03d682340a850a78a3d6fe913b87c57b1286a3c2ea9516d50975e8459cd0629",
+      "size_bytes": 5206
+    },
+    {
+      "path": "train/checkpoint-500/adapter_config.json",
+      "sha256": "90e0510b780c015fe32d07124c448c794f3a9f1b4d82f68ce32056358da93e96",
+      "size_bytes": 1200
+    },
+    {
+      "path": "train/checkpoint-500/adapter_model.safetensors",
+      "sha256": "2e45834714b426d82ee78eba3b16564cff1536085d71ac5efd3d10aeea0fb03b",
+      "size_bytes": 40422168
+    },
+    {
+      "path": "train/checkpoint-500/chat_template.jinja",
+      "sha256": "f1079ebd99bb9f746d360b98b6cd6df4181f48ec8d971f4d10e49bb494f57ce8",
+      "size_bytes": 416
+    },
+    {
+      "path": "train/checkpoint-500/optimizer.pt",
+      "sha256": "9e06406c64fd472554d0c0f311643a65b5bd30bb8857379340aea373fa296a3b",
+      "size_bytes": 81075515
+    },
+    {
+      "path": "train/checkpoint-500/rng_state.pth",
+      "sha256": "a0e57c46470f0d343bc1d66c17149d7a04c87d77e8a6eee3f55f6e569a20eda0",
+      "size_bytes": 14645
+    },
+    {
+      "path": "train/checkpoint-500/scheduler.pt",
+      "sha256": "4c012c2187836810b76237a75407a8cfda38345ec210d6786c01d4e5c52a91e7",
+      "size_bytes": 1465
+    },
+    {
+      "path": "train/checkpoint-500/tokenizer.json",
+      "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506",
+      "size_bytes": 11422650
+    },
+    {
+      "path": "train/checkpoint-500/tokenizer_config.json",
+      "sha256": "04b1682c59acbd057f4c9072297faa73d56fc9de053094c659cdb4c464f58f86",
+      "size_bytes": 694
+    },
+    {
+      "path": "train/checkpoint-500/trainer_state.json",
+      "sha256": "cd36d12bd525be7f60d9cff94bec62cb455012719de3f5784e66f32214b0b502",
+      "size_bytes": 17477
+    },
+    {
+      "path": "train/checkpoint-500/training_args.bin",
+      "sha256": "4276e1d5b63e3a86ee6f7c1a82a42c7f22bc1838e6a71ccf5733b5a92c22c220",
+      "size_bytes": 5777
+    },
+    {
+      "path": "train/checkpoint-564/README.md",
+      "sha256": "e03d682340a850a78a3d6fe913b87c57b1286a3c2ea9516d50975e8459cd0629",
+      "size_bytes": 5206
+    },
+    {
+      "path": "train/checkpoint-564/adapter_config.json",
+      "sha256": "90e0510b780c015fe32d07124c448c794f3a9f1b4d82f68ce32056358da93e96",
+      "size_bytes": 1200
+    },
+    {
+      "path": "train/checkpoint-564/adapter_model.safetensors",
+      "sha256": "7224d7374d75fa2c25bff729ac93516e1df612727d816d7dbcecc2f270138ef9",
+      "size_bytes": 40422168
+    },
+    {
+      "path": "train/checkpoint-564/chat_template.jinja",
+      "sha256": "f1079ebd99bb9f746d360b98b6cd6df4181f48ec8d971f4d10e49bb494f57ce8",
+      "size_bytes": 416
+    },
+    {
+      "path": "train/checkpoint-564/optimizer.pt",
+      "sha256": "f5acdcb1095df06384cc126659a2ec96bbe0046af5ec074b5e411422ea2490ec",
+      "size_bytes": 81075515
+    },
+    {
+      "path": "train/checkpoint-564/rng_state.pth",
+      "sha256": "63a16bd3bb24db0024ce54a48186372ddef1b8f88604dd3d293071c3b87a97de",
+      "size_bytes": 14645
+    },
+    {
+      "path": "train/checkpoint-564/scheduler.pt",
+      "sha256": "de09d24ca96251f86cba09d92d3ac52a080b4c23b9072def5eeec152327394ca",
+      "size_bytes": 1465
+    },
+    {
+      "path": "train/checkpoint-564/tokenizer.json",
+      "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506",
+      "size_bytes": 11422650
+    },
+    {
+      "path": "train/checkpoint-564/tokenizer_config.json",
+      "sha256": "04b1682c59acbd057f4c9072297faa73d56fc9de053094c659cdb4c464f58f86",
+      "size_bytes": 694
+    },
+    {
+      "path": "train/checkpoint-564/trainer_state.json",
+      "sha256": "0813a97a132a9f506736b54f297f83e84d7456f2344d19b45624fc9c5dde89c3",
+      "size_bytes": 19605
+    },
+    {
+      "path": "train/checkpoint-564/training_args.bin",
+      "sha256": "4276e1d5b63e3a86ee6f7c1a82a42c7f22bc1838e6a71ccf5733b5a92c22c220",
+      "size_bytes": 5777
+    },
+    {
+      "path": "train/tokenizer.json",
+      "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506",
+      "size_bytes": 11422650
+    },
+    {
+      "path": "train/tokenizer_config.json",
+      "sha256": "04b1682c59acbd057f4c9072297faa73d56fc9de053094c659cdb4c464f58f86",
+      "size_bytes": 694
+    },
+    {
+      "path": "train/training_args.bin",
+      "sha256": "4276e1d5b63e3a86ee6f7c1a82a42c7f22bc1838e6a71ccf5733b5a92c22c220",
+      "size_bytes": 5777
+    }
+  ],
+  "migration": {
+    "migrated_at": "2026-12-19T08:48:47.059946+00:00",
+    "from_legacy_layout": true,
+    "created_at_source": "completion_commit_timestamp",
+    "environment_source": "collected_during_migration",
+    "config_provenance": "normalized during migration; config/train.yaml was reconstructed from legacy scripts/train_sft.py settings and config/eval.yaml was adapted from legacy configs/sft.yaml. run_id/adapter_run_id and the retroactively inferred base-model revision were added, so these files are not byte-for-byte run-time snapshots."
+  }
+}

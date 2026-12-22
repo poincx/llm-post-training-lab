@@ -1,0 +1,10 @@
+{
+  "task": "arc_easy",
+  "num_examples": 2376,
+  "metrics": {
+    "accuracy": 0.7769360269360269,
+    "correct": 1846.0,
+    "incorrect": 530.0,
+    "unparsed": 98.0
+  }
+}

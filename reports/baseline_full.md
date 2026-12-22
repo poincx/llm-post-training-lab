@@ -72,17 +72,19 @@
 
 实验输出目录：
 
-`experiments/baseline_full/`
+`experiments/runs/baseline_full/`
 
-每个任务目录包含：
+每个 `eval/<task>/` 目录包含：
 
-- `predictions.jsonl`
-- `evaluation.json`
-- `run_metadata.json`
+- `metrics.json`（已入库的紧凑指标）
+- `predictions.jsonl`（ignored，SHA-256 记录在 `metadata.json`）
+- `evaluation.json`（ignored，SHA-256 记录在 `metadata.json`）
+- `run_metadata.json`（ignored，SHA-256 记录在 `metadata.json`）
 
 实验汇总文件：
 
-`experiments/baseline_full/experiment_metadata.json`
+- 已入库证据：`experiments/runs/baseline_full/metadata.json`、`summary.json`、`config/eval.yaml` 与 `eval/<task>/metrics.json`
+- 迁移保留的历史运行时元数据：`experiments/runs/baseline_full/experiment_metadata.json`（ignored；路径与 SHA-256 记录在 `metadata.json` 的 `artifacts` 中）
 
 ## 7. 基线结论
 
@@ -234,9 +236,15 @@ The 98 unparsed ARC-Easy answers are an important diagnostic signal. Future expe
 
 ## 8. Reproducibility
 
-The experiment used the frozen configuration in:
+The experiment used the frozen configuration preserved in:
 
-`configs/baseline.yaml`
+`experiments/runs/baseline_full/config/eval.yaml`
+
+That archived snapshot records `float16` and the legacy `output_dir` path. The
+current `configs/eval/baseline.yaml` specifies `bfloat16` and the current
+inference code renders GSM8K prompts with the chat template, so rerunning the
+current Base configuration will not exactly reproduce this archived run; see
+`experiments/runs/baseline_full/README.md`.
 
 The evaluation protocol is documented in:
 
@@ -244,9 +252,12 @@ The evaluation protocol is documented in:
 
 The full experiment outputs are stored in:
 
-`experiments/baseline_full/`
+`experiments/runs/baseline_full/`
 
-Each task directory contains predictions, evaluation results, and runtime metadata. The experiment-level metadata records the model, sample size, and task measurements.
+Each `eval/<task>/` directory contains the committed `metrics.json` plus ignored
+local `predictions.jsonl`, `evaluation.json`, and `run_metadata.json` artifacts
+(hashes recorded in `metadata.json`). The run-level metadata records the model,
+sample size, and task measurements.
 
 For subsequent post-training experiments, the following should remain unchanged unless a protocol revision is explicitly documented:
 
