@@ -12,16 +12,33 @@ This project implements and evaluates supervised fine-tuning (SFT) and Group Rel
 
 **Framework:** PyTorch, Hugging Face Transformers, TRL, PEFT
 
-The project follows four stages:
+The project follows four steps:
 
 1. Build a multi-task evaluation pipeline.
 2. Establish a full-dataset baseline.
 3. Fine-tune the model using LoRA-based SFT and GRPO.
 4. Compare model performance and analyze statistical significance and failure cases.
 
+## Experimental Topology
+
+SFT and GRPO are **independent branches** trained from the same base model:
+
+```text
+Qwen/Qwen3-0.6B-Base
+├── + LoRA SFT  (rank 16) → sft_lora
+└── + LoRA GRPO (rank 8)  → grpo_gsm8k
+```
+
+The GRPO adapter is **not** initialized from the SFT adapter, and no SFT → GRPO
+chained experiment was run. Comparisons between SFT and GRPO therefore compare
+two independently trained model branches rather than sequential post-training
+stages. Training GRPO directly from Base is a controlled design choice for this
+small-scale study, not the standard SFT-then-RL pipeline.
+
 ## Key Results
 
-The following table summarizes the full evaluation results across three model stages.
+The following table summarizes the full evaluation results for the three
+model variants (Base and the two independent fine-tuned branches).
 
 | Benchmark                 |       Base |        SFT |       GRPO |
 | ------------------------- | ---------: | ---------: | ---------: |
@@ -41,13 +58,13 @@ Evaluation sample sizes:
 ### Main Findings
 
 - **SFT showed substantial regression on GSM8K and IFEval.** The model's instruction-following and mathematical performance both declined; both regression directions remained significant after Holm correction.
-- **GRPO recovered part of the regression.** GSM8K accuracy improved by 8.34 percentage points over SFT; IFEval recovered significantly over SFT on all four metrics.
+- **The independent GRPO branch scored higher than SFT.** GSM8K accuracy was 8.34 percentage points above SFT, and IFEval scores were also higher than SFT on all four metrics. This compares two branches trained separately from Base; it does not represent recovery from an SFT checkpoint.
 - **GRPO did not outperform Base on GSM8K.** Its accuracy remained 6.22 percentage points below the baseline. On IFEval, the small positive GRPO − Base differences were not statistically significant, and equivalence at ±2 pp was not established.
-- **ARC-Easy remained relatively stable** across all three stages: no pairwise accuracy difference was statistically significant, all three comparisons were equivalent within a ±2 pp margin, but only GRPO vs Base was equivalent within ±1 pp.
+- **ARC-Easy remained relatively stable** across all three model variants: no pairwise accuracy difference was statistically significant, all three comparisons were equivalent within a ±2 pp margin, but only GRPO vs Base was equivalent within ±1 pp.
 
 The same Rule 4 extraction audit was applied to Base, SFT, and GRPO. Two confirmed GRPO false positives (example IDs 166 and 666) were set to zero and all paired inference was recomputed; no Base or SFT false positives were found. The corrected results keep the same conclusions (GRPO − SFT = +8.19 pp, Holm p = 1.85 × 10⁻⁷; GRPO − Base = −6.37 pp, Holm p = 1.54 × 10⁻⁶).
 
-All results come from a single training run per stage. Paired significance analyses cover all three benchmarks (with cluster-aware inference for IFEval instruction-level metrics and equivalence tests for ARC-Easy); they capture test-set sampling uncertainty, not training-seed variance. These results demonstrate that post-training does not guarantee improvements across tasks. The outcomes depend on training data, optimization settings, reward design, and evaluation methodology.
+All results come from a single training run per model variant. Paired significance analyses cover all three benchmarks (with cluster-aware inference for IFEval instruction-level metrics and equivalence tests for ARC-Easy); they capture test-set sampling uncertainty, not training-seed variance. These results demonstrate that post-training does not guarantee improvements across tasks. The outcomes depend on training data, optimization settings, reward design, and evaluation methodology.
 
 ## Statistical Analysis
 
@@ -61,7 +78,7 @@ Because all three models were evaluated on the same benchmark examples, comparis
 - For ARC-Easy, paired TOST equivalence tests at ±1 pp (primary) and ±2 pp (sensitivity), plus a secondary paired analysis of unparsed-answer rates.
 - For IFEval, paired TOST equivalence tests at ±2 pp (primary) and ±1 pp (sensitivity).
 
-**Protocol note:** The completed evaluations differ between stages: GRPO GSM8K uses `repetition_penalty: 1.1` while Base and SFT use 1.0; Base was run in `float16` with a plain GSM8K prompt, whereas SFT and GRPO used `bfloat16` with a ChatML-rendered GSM8K prompt and dual stop-token IDs. These differences may partly explain the observed gaps. See [Evaluation Protocol](docs/evaluation-protocol.md) for details.
+**Protocol note:** The completed evaluations differ between model variants: GRPO GSM8K uses `repetition_penalty: 1.1` while Base and SFT use 1.0; Base was run in `float16` with a plain GSM8K prompt, whereas SFT and GRPO used `bfloat16` with a ChatML-rendered GSM8K prompt and dual stop-token IDs. These differences may partly explain the observed gaps. See [Evaluation Protocol](docs/evaluation-protocol.md) for details.
 
 | Comparison  | Accuracy Difference | 95% Bootstrap CI | Holm-adjusted p |
 | ----------- | ------------------: | ---------------: | --------------: |
@@ -71,7 +88,7 @@ Because all three models were evaluated on the same benchmark examples, comparis
 
 All three GSM8K differences are statistically significant after Holm correction. On IFEval, SFT−Base and GRPO−SFT differences are significant after Holm correction, while GRPO−Base differences are not significant and are not equivalent within ±2 pp. On ARC-Easy, no accuracy difference is significant; all three comparisons are equivalent within ±2 pp, but only GRPO vs Base is equivalent within ±1 pp.
 
-The GSM8K Rule 4 audit was applied with the same rules to all three model stages. It found no confirmed Base or SFT false positives, retained the one SFT review candidate (example 664) as correct, and confirmed two GRPO false positives (examples 166 and 666). Setting only those two GRPO scores to zero and recomputing all three comparisons gives GRPO accuracy 59.74%, GRPO − SFT = +8.19 pp (95% CI [+5.23, +11.14], Holm p = 1.85 × 10⁻⁷), and GRPO − Base = −6.37 pp (95% CI [−8.87, −3.79], Holm p = 1.54 × 10⁻⁶). The sensitivity analysis therefore supports the same conclusions as the primary analysis.
+The GSM8K Rule 4 audit was applied with the same rules to all three model variants. It found no confirmed Base or SFT false positives, retained the one SFT review candidate (example 664) as correct, and confirmed two GRPO false positives (examples 166 and 666). Setting only those two GRPO scores to zero and recomputing all three comparisons gives GRPO accuracy 59.74%, GRPO − SFT = +8.19 pp (95% CI [+5.23, +11.14], Holm p = 1.85 × 10⁻⁷), and GRPO − Base = −6.37 pp (95% CI [−8.87, −3.79], Holm p = 1.54 × 10⁻⁶). The sensitivity analysis therefore supports the same conclusions as the primary analysis.
 
 See [GSM8K Paired Statistical Analysis](reports/gsm8k_paired_analysis.md), [IFEval Paired Statistical Analysis](reports/ifeval_paired_analysis.md), and [ARC-Easy Paired Statistical Analysis](reports/arc_easy_paired_analysis.md) for details.
 
@@ -82,7 +99,7 @@ See [GSM8K Paired Statistical Analysis](reports/gsm8k_paired_analysis.md), [IFEv
 - Multi-task evaluation for GSM8K, IFEval, and ARC-Easy.
 - Reproducible dataset selection and evaluation configuration.
 - Prediction and metric serialization.
-- Consistent evaluation inputs across model stages.
+- Consistent evaluation inputs across model variants.
 - Task-specific answer extraction and scoring.
 
 ### Supervised Fine-Tuning
@@ -198,7 +215,7 @@ uv run pytest -v
 
 Evaluation manifests live in `configs/eval/` (`baseline.yaml`, `sft.yaml`, `grpo.yaml`). Training configurations live in `configs/train/` (`sft.yaml`, `grpo.yaml`). Executable scripts are grouped by stage under `scripts/` (`prepare/`, `train/`, `eval/`, `analysis/`, `utils/`) and invoked as modules with `python -m scripts.<stage>.<module>`.
 
-The main experiment stages are:
+The main experiment workflow is:
 
 ```bash
 # 1. Prepare the full evaluation datasets
@@ -213,12 +230,13 @@ uv run python -m scripts.eval.run --config configs/eval/baseline.yaml --run-id b
 uv run python -m scripts.prepare.tulu3 --dataset-path /path/to/tulu-3-sft-mixture
 uv run python -m scripts.train.sft --config configs/train/sft.yaml --run-id sft_lora_repro
 
-# 4. Prepare GSM8K GRPO data and train the GRPO adapter
+# 4. Prepare GSM8K GRPO data and train the GRPO adapter directly from Base
+#    (an independent branch; do not load the SFT adapter from step 3)
 uv run python -m scripts.prepare.gsm8k --split train --limit 0
 uv run python -m scripts.prepare.grpo_gsm8k
 uv run python -m scripts.train.grpo --config configs/train/grpo.yaml --max-steps 100 --run-id grpo_gsm8k_repro
 
-# 5. Evaluate the fine-tuned stages on the same benchmark examples
+# 5. Evaluate the fine-tuned branches on the same benchmark examples
 #    (Archived adapters in train/ are not committed; set model.adapter_run_id in
 #     configs/eval/{sft,grpo}.yaml to your new training run_id before running)
 uv run python -m scripts.eval.run --config configs/eval/sft.yaml --run-id sft_lora_eval_rerun
@@ -237,6 +255,10 @@ uv run python -m scripts.utils.validate_experiments --require-artifacts
 uv run python -m scripts.utils.check_report_links
 ```
 
+Steps 3 and 4 are parallel branches from `Qwen/Qwen3-0.6B-Base`: the GRPO
+training script loads the base model directly and does not load the SFT adapter
+produced in step 3.
+
 `scripts/prepare/tulu3.py` defaults `--dataset-path` to `/data/datasets/tulu-3-sft-mixture`; pass `--dataset-path` pointing to a local `allenai/tulu-3-sft-mixture` disk snapshot saved via `datasets` (`save_to_disk`). Published runs under `experiments/runs/<run_id>/` are immutable; use a new `--run-id` for reruns or eval-only evaluations. See [Experiments Guide](experiments/README.md) for the run layout and metadata schema. Use `--overwrite` with `scripts/eval/run.py` only within a new/scratch run_id to regenerate predictions.
 
 See [Reproduction Guide](docs/reproduction.md), [Evaluation Protocol](docs/evaluation-protocol.md), and the individual experiment reports for full setup details, dataset revisions, evaluation settings, and results.
@@ -246,7 +268,8 @@ Dataset files, model checkpoints, and large experiment outputs are kept outside 
 ## Limitations
 
 - Experiments use a relatively small 0.6B-parameter model and limited GPU resources.
-- Each model stage was trained once; reported confidence intervals reflect test-set sampling uncertainty, not training-seed variance.
+- Each model variant was trained once; reported confidence intervals reflect test-set sampling uncertainty, not training-seed variance.
+- The GRPO adapter was trained directly from Base without SFT initialization; no SFT → GRPO chained experiment was run, so the results do not characterize the standard SFT-then-RL pipeline.
 - Multiple-comparison corrections and equivalence margins are pre-specified per task family; equivalence conclusions depend on the chosen practical margin (see the paired-analysis reports).
 - The GRPO run is limited to 100 training steps and does not establish the effectiveness of GRPO under broader training conditions.
 - The archived Base evaluation used `float16` and a plain GSM8K prompt, while SFT/GRPO used `bfloat16`, a ChatML-rendered GSM8K prompt, dual stop-token IDs, and (for GRPO GSM8K) `repetition_penalty: 1.1`.

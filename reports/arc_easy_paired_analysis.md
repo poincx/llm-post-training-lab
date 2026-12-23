@@ -2,6 +2,8 @@
 
 本文档是 `experiments/analysis/arc_easy_paired_analysis.json` 的可读版本，记录 Base、SFT、GRPO 三个模型在 ARC-Easy（2,376 道题）上的配对准确率比较、等价性检验、未解析答案（unparsed）次级分析及多重比较校正。数值由 `scripts/analysis/paired_arc_easy.py` 生成；手工修改 JSON 后应重新运行脚本，而不是直接编辑 JSON。
 
+> **分支说明：** SFT 与 GRPO 是从同一基座独立训练的两个 LoRA 分支；GRPO 未加载 SFT adapter，文中 SFT 与 GRPO 的差异均指独立分支之间的差异，不代表在 SFT 基础上继续训练。
+
 ## 0. 结论摘要
 
 - 样本：ARC-Easy 共 **2,376** 道题，三个模型使用完全相同的 `example_id`，可按题配对。
@@ -104,8 +106,8 @@ ARC-Easy 评估把无法解析出 A/B/C/D 的输出计为错误。为避免只�
 - **配对设计已利用**：准确率与 unparsed 都按相同 `example_id` 配对，使用精确 McNemar、配对 bootstrap 与配对 TOST；
 - **多重比较**：主终点 accuracy 与次级终点 unparsed 分开定义分析族并各自做 Holm 校正；等价性 TOST 在每个边界内单独校正；
 - **等价边界是主观选择**：±1 pp 与 ±2 pp 是预先指定的实际可忽略差异阈值；换用其他边界会改变等价性结论；
-- **单次训练**：每个模型阶段只有一个训练/评测结果；置信区间只反映 2,376 道题的评测抽样不确定性，不包含训练种子或初始化变异；
-- **评测协议差异**：Base 使用 `float16`，SFT/GRPO 使用 `bfloat16`；ARC-Easy 的 prompt、最大生成 token 数和 repetition penalty 在三阶段间一致。协议差异仍可能影响跨阶段比较，详见 [Evaluation Protocol](../docs/evaluation-protocol.md)；
+- **单次训练**：每个模型变体只有一个训练/评测结果；置信区间只反映 2,376 道题的评测抽样不确定性，不包含训练种子或初始化变异；
+- **评测协议差异**：Base 使用 `float16`，SFT/GRPO 使用 `bfloat16`；ARC-Easy 的 prompt、最大生成 token 数和 repetition penalty 在三个模型间一致。协议差异仍可能影响跨模型比较，详见 [Evaluation Protocol](../docs/evaluation-protocol.md)；
 - **未解析样本处理**：主准确率指标仍沿用官方口径把未解析计为错误；次级分析只描述未解析率本身的差异，没有给出把未解析重新归类后的替代准确率或边界分析。
 
 ## 5. 复现

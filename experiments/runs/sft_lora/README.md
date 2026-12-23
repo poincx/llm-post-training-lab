@@ -2,6 +2,7 @@
 
 - **Kind**: `sft`
 - **Base model**: `Qwen/Qwen3-0.6B-Base` (revision `da87bfb608c14b7cf20ba1ce41287e8de496c0cd`, inferred retroactively from the local Hugging Face cache)
+- **Branch**: Independent LoRA SFT branch trained directly from the base model; GRPO is a separate branch and does not continue from this adapter
 - **Training**: LoRA SFT on the selected Tulu 3 mixture (4,500 train / 500 validation samples, 2 epochs, 564 optimizer steps)
 - **Evaluation tasks**: `gsm8k`, `ifeval`, `arc_easy` (full configured splits, `sample_size: 0`)
 

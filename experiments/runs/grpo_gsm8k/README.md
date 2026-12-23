@@ -2,6 +2,7 @@
 
 - **Kind**: `grpo`
 - **Base model**: `Qwen/Qwen3-0.6B-Base` (revision `da87bfb608c14b7cf20ba1ce41287e8de496c0cd`, inferred retroactively from the local Hugging Face cache)
+- **Branch**: Independent LoRA GRPO branch trained directly from the base model; it does not load the SFT adapter and is not a continuation of `sft_lora`
 - **Training**: LoRA GRPO on GSM8K train (7,473 samples, 100 optimizer steps, DAPO loss, group reward scaling, `beta=0`)
 - **Evaluation tasks**: `gsm8k`, `ifeval`, `arc_easy` (full configured splits, `sample_size: 0`)
 

@@ -1,5 +1,9 @@
 # Base vs. LoRA SFT Comparison
 
+> This SFT adapter is an independent branch trained from
+> `Qwen/Qwen3-0.6B-Base`. The GRPO adapter is a separate branch from the same
+> base model and is not initialized from this SFT adapter.
+
 ## 1. Experimental Setup
 
 - Base model: `Qwen/Qwen3-0.6B-Base`

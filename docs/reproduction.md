@@ -82,6 +82,11 @@ experiments/runs/
 └── grpo_gsm8k/train/        # archived GRPO adapter
 ```
 
+These adapters are **independent branches** trained from the same base model:
+`scripts/train/sft.py` and `scripts/train/grpo.py` both load
+`Qwen/Qwen3-0.6B-Base` directly, and the GRPO run does not load the SFT adapter.
+No SFT → GRPO chained experiment is included in this repository.
+
 Each formal run stores committed evidence (`README.md`, `metadata.json`,
 `summary.json`, `config/*.yaml`, `eval/<task>/metrics.json`) alongside ignored
 local outputs (`train/` and per-task predictions/evaluation files). See
@@ -189,6 +194,8 @@ The first command writes `data/gsm8k/train.jsonl`; the second reads it and write
 
 ## 5. Supervised Fine-Tuning
 
+The SFT branch trains a LoRA adapter from `Qwen/Qwen3-0.6B-Base`.
+
 The SFT training entry point is:
 
 ```text
@@ -251,6 +258,10 @@ experiments/runs/<run_id>/
 ```
 
 ## 6. GRPO Training
+
+GRPO is an independent branch that trains a fresh LoRA adapter directly from
+`Qwen/Qwen3-0.6B-Base`. This section does not continue from the SFT adapter
+produced in Section 5.
 
 The GRPO training entry point is:
 
@@ -410,7 +421,7 @@ All three experiments use the full configured evaluation splits and greedy decod
 | IFEval   |              1,024 |
 | ARC-Easy |                 16 |
 
-Cross-stage protocol differences must be preserved when interpreting the results:
+Protocol differences between model variants must be preserved when interpreting the results:
 
 - Base and SFT GSM8K evaluation use the default repetition penalty of 1.0.
 - GRPO GSM8K evaluation uses a repetition penalty of 1.1.

@@ -2,11 +2,14 @@
 
 ## 1. Purpose and Scope
 
-This document defines the evaluation protocol used to compare three stages of the same base model:
+This document defines the evaluation protocol used to compare three model variants derived from the same base model:
 
 1. Base model: `Qwen/Qwen3-0.6B-Base`
 2. SFT model: Base model with a LoRA adapter trained using supervised fine-tuning.
-3. GRPO model: Base model with a LoRA adapter trained using GSM8K-based GRPO.
+3. GRPO model: Base model with a separate LoRA adapter trained directly using GSM8K-based GRPO.
+
+The SFT and GRPO model variants are independent training branches from the same
+base model; the GRPO adapter was not initialized from the SFT adapter.
 
 The evaluation covers three benchmarks:
 
@@ -16,7 +19,7 @@ The evaluation covers three benchmarks:
 
 All three models are evaluated on the same complete benchmark examples. Dataset revisions, evaluation inputs, task-specific scoring procedures, and output formats are recorded to support reproducibility.
 
-This document describes the protocol actually used in the completed experiments, including configuration differences between model stages.
+This document describes the protocol actually used in the completed experiments, including configuration differences between model variants.
 
 ## 2. Model Configuration
 
@@ -39,7 +42,7 @@ Hugging Face cache and is marked as such in the experiment metadata.
 | Evaluation mode                         | Greedy decoding | Greedy decoding | Greedy decoding |
 | Random seed in experiment configuration | `42`           | `42`         | `42`         |
 
-The SFT and GRPO models load their respective LoRA adapters on top of the same base model.
+The SFT and GRPO models load their respective LoRA adapters on top of the same base model. The two adapters were trained independently from that base model; GRPO did not continue from or load the SFT adapter, and no SFT → GRPO chained training was performed.
 
 The archived Base evaluation was run in `float16`, as recorded in `reports/baseline_full.md` and the code/config at the time of that run. `configs/eval/baseline.yaml` was later updated to `bfloat16` when adapter support was added, without re-running the baseline; it therefore does not reflect the original Base run configuration.
 
@@ -76,7 +79,7 @@ The local JSONL files are used as the evaluation inputs. Their checksums provide
 
 All tasks use greedy decoding (`do_sample: false`).
 
-The configured generation limits are identical across the three model stages:
+The configured generation limits are identical across the three model variants:
 
 | Task     | Max New Tokens | Sampling |
 | -------- | -------------: | -------- |
@@ -100,7 +103,7 @@ The GRPO GSM8K evaluation uses `repetition_penalty: 1.1` to mitigate repetitive 
 
 ### 4.2 Prompt Formatting and Stop Tokens
 
-IFEval and ARC-Easy prompts are passed directly from the benchmark records without a chat template in all three model stages.
+IFEval and ARC-Easy prompts are passed directly from the benchmark records without a chat template in all three model variants.
 
 GSM8K prompt rendering differs between the archived Base run and the fine-tuned runs:
 
@@ -111,7 +114,7 @@ The underlying GSM8K questions are identical, but the rendered model inputs are 
 
 The inference code also differed in stop-token handling: the Base run used a single `tokenizer.eos_token_id`, whereas the SFT and GRPO runs used both `<|im_end|>` and `<|endoftext|>` as stop token IDs.
 
-These prompt, precision, stop-token, and repetition-penalty differences should be considered when interpreting cross-stage comparisons; see Section 6 and Section 7 for alignment and statistical caveats.
+These prompt, precision, stop-token, and repetition-penalty differences should be considered when interpreting comparisons between model variants; see Section 6 and Section 7 for alignment and statistical caveats.
 
 ## 5. Evaluation Metrics and Scoring
 
@@ -161,18 +164,18 @@ The model is prompted to output only the answer choice (`A`, `B`, `C`, or `D`).
 
 ## 6. Cross-Model Comparison Requirements
 
-The three model stages are evaluated against the same benchmark examples.
+The three model variants are evaluated against the same benchmark examples.
 
 Before comparing results, verify:
 
-- Identical sample IDs across model stages.
+- Identical sample IDs across model variants.
 - No duplicate sample IDs.
 - No missing or extra examples.
 - Matching benchmark inputs for corresponding sample IDs.
 - Consistent task-specific scoring implementations.
 - Documented protocol differences in prompt rendering, precision, stop tokens, and generation settings.
 
-For the completed experiments, all three model stages have aligned sample IDs, ordering, and raw benchmark inputs:
+For the completed experiments, all three model variants have aligned sample IDs, ordering, and raw benchmark inputs:
 
 | Task     | Examples per Model | ID / raw-input alignment | Rendered-prompt / precision consistency |
 | -------- | -----------------: | ------------------------ | --------------------------------------- |
@@ -227,7 +230,7 @@ Equivalence is concluded when the TOST p-value (and Holm-adjusted p-value within
 
 ### 7.6 ARC-Easy Unparsed Answers
 
-ARC-Easy unparsed answers are counted as incorrect in the official accuracy metric. A secondary paired analysis tests whether unparsed-answer rates differ across model stages using the same exact McNemar and paired bootstrap approach.
+ARC-Easy unparsed answers are counted as incorrect in the official accuracy metric. A secondary paired analysis tests whether unparsed-answer rates differ between model variants using the same exact McNemar and paired bootstrap approach.
 
 ### 7.7 GSM8K Sensitivity Analysis and Rule 4 Audit
 
@@ -320,7 +323,7 @@ Before reproducing or extending an evaluation:
 4. Use the complete evaluation datasets.
 5. Preserve task prompts and scoring implementations, and document any prompt-format changes.
 6. Record generation settings, including repetition penalty and stop tokens.
-7. Verify sample ID and benchmark-input alignment across model stages.
+7. Verify sample ID and benchmark-input alignment across model variants.
 8. Record software versions, hardware, runtime, and peak GPU memory.
 9. Preserve original predictions and evaluation outputs for subsequent audits.
 

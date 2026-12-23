@@ -2,11 +2,13 @@
 
 本文档是 `experiments/analysis/ifeval_paired_analysis.json` 的可读版本，记录 Base、SFT、GRPO 三个模型在 IFEval（541 个 prompt、834 条 instruction）上的配对比较、聚类稳健推断、等价性检验和多重比较校正。数值由 `scripts/analysis/paired_ifeval.py` 生成；手工修改 JSON 后应重新运行脚本，而不是直接编辑 JSON。
 
+> **分支说明：** SFT 与 GRPO 是从同一基座独立训练的两个 LoRA 分支；GRPO 未加载 SFT adapter，文中 SFT 与 GRPO 的差异均指独立分支之间的差异，不代表在 SFT 基础上继续训练。
+
 ## 0. 结论摘要
 
 - 样本：IFEval 共 **541** 个 prompt、**834** 条 instruction，三个模型使用完全相同的 prompt 与 instruction。
 - **SFT 显著低于 Base**：四个指标均显著下降（Holm 校正后 p 均小于 0.001）。prompt-level strict 从 15.90% 降到 9.43%（−6.47 pp，95% CI [−9.61, −3.51] pp）；instruction-level strict 从 28.54% 降到 15.59%（−12.95 pp，95% CI [−16.09, −9.80] pp）。
-- **GRPO 显著高于 SFT**：四个指标均显著回升（Holm 校正后 p 均小于 0.001）。prompt-level strict 为 +6.84 pp（95% CI [+3.70, +9.98] pp），instruction-level strict 为 +13.55 pp（95% CI [+10.48, +16.71] pp）。
+- **GRPO 显著高于 SFT**：四个指标均显著高于 SFT（Holm 校正后 p 均小于 0.001）。prompt-level strict 为 +6.84 pp（95% CI [+3.70, +9.98] pp），instruction-level strict 为 +13.55 pp（95% CI [+10.48, +16.71] pp）。
 - **GRPO 与 Base 没有显著差异，但也不能据此宣称“等价”或“略优于 Base”**：四个指标的 GRPO − Base 点估计均为正（+0.37 到 +0.96 pp），Holm 校正后 p 值均为 1；在 ±1 pp 与 ±2 pp 两种等价边界下，TOST 检验均未确立等价（Holm 校正后 p 均大于 0.7）。90% bootstrap CI 的上限仍可达约 +2.0 到 +2.6 pp。
 - instruction-level 指标按 prompt 聚类处理。配对差值的聚类设计效应约为 **1.00–1.06**，有效样本量约为 785–830（名义 instruction 数为 834）；即配对后组内相关对标准误影响很小，但推断仍使用聚类稳健标准误与按 prompt 重采样的 bootstrap。
 
@@ -126,7 +128,7 @@ TOST 的每一侧使用与主检验相同的聚类稳健 t 标准误（例级/�
 
 解读：
 
-- 涉及 SFT 的大幅变化明显不具备等价性，这与显著下降/回升的方向一致；
+- 涉及 SFT 的大幅变化明显不具备等价性，这与显著下降/上升的方向一致；
 - GRPO 与 Base 的四个指标差异都不显著，但 90% CI 上限约 +2.0 到 +2.6 pp，因此既不能声称“与 Base 等价”，也不能把“略微超过 Base”当作可靠结论；
 - 若要缩小 CI 或宣称等价，需要更多 prompts 或更低噪声的评测设计，而不是依靠点估计大小判断。
 
@@ -134,8 +136,8 @@ TOST 的每一侧使用与主检验相同的聚类稳健 t 标准误（例级/�
 
 - **配对与聚类已利用**：prompt-level 指标使用精确 McNemar 和配对 bootstrap；instruction-level 指标使用 prompt 聚类稳健检验与整群 bootstrap，避免把 834 条 instruction 当作彼此独立。
 - **多重比较族**：Holm 校正覆盖 IFEval 内部 4 个指标 × 3 个比较 = 12 项主检验；等价性 TOST p 值在每个边界内另行做 12 项 Holm 校正。IFEval 四个指标高度相关，但未在模型间做联合分布建模。
-- **单次训练**：每个阶段只有一个训练/评测结果；置信区间只反映 541 个 prompt（834 条 instruction）的评测抽样不确定性，不包含训练种子、初始化或解码设置带来的变异。
-- **评测协议差异**：Base 使用 `float16`，SFT/GRPO 使用 `bfloat16`；三个模型的 IFEval prompt 与 repetition penalty 配置一致。协议差异仍可能影响跨阶段比较，详见 [Evaluation Protocol](../docs/evaluation-protocol.md)。
+- **单次训练**：每个模型变体只有一个训练/评测结果；置信区间只反映 541 个 prompt（834 条 instruction）的评测抽样不确定性，不包含训练种子、初始化或解码设置带来的变异。
+- **评测协议差异**：Base 使用 `float16`，SFT/GRPO 使用 `bfloat16`；三个模型的 IFEval prompt 与 repetition penalty 配置一致。协议差异仍可能影响跨模型比较，详见 [Evaluation Protocol](../docs/evaluation-protocol.md)。
 - **等价区间的主观性**：±1 pp 与 ±2 pp 是预先设定的实际可忽略差异边界，不等价不代表存在实质差异，等价也不自动代表模型能力相同。
 - **指令类型未分层**：当前指标是全部 instruction 的 micro 平均；不同 instruction 类型的难度和样本量不同，后续可按 instruction 类型做预先登记的亚组分析并控制多重比较。
 

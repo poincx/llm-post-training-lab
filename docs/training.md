@@ -6,6 +6,20 @@ This document describes the supervised fine-tuning (SFT) and Group Relative Poli
 
 Both experiments use `Qwen/Qwen3-0.6B-Base` as the base model and parameter-efficient fine-tuning with LoRA adapters.
 
+The two runs are **independent branches** from the same base model:
+
+```text
+Qwen/Qwen3-0.6B-Base
+├── + LoRA SFT  (rank 16) → sft_lora
+└── + LoRA GRPO (rank 8)  → grpo_gsm8k
+```
+
+The GRPO adapter is **not** initialized from the SFT adapter, and no SFT → GRPO
+chained experiment was run. All comparisons between SFT and GRPO are therefore
+between independently trained model branches, not sequential post-training
+stages. Training GRPO directly from Base is a controlled design choice for this
+small-scale study, not the standard SFT-then-RL pipeline.
+
 The experiments were conducted on a resource-constrained GPU environment:
 
 - GPU: NVIDIA GeForce RTX 4060 Laptop GPU
@@ -136,7 +150,8 @@ The GSM8K test split was not used as GRPO training data.
 | Task type      | CAUSAL_LM                                                     |
 | Target modules | q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj |
 
-GRPO used a smaller LoRA rank than SFT.
+GRPO used a smaller LoRA rank than SFT. It trains a fresh adapter directly from
+`Qwen/Qwen3-0.6B-Base` without loading the SFT adapter.
 
 ### 3.3 Optimization Configuration
 
@@ -225,7 +240,7 @@ All three models were evaluated on the same complete configured benchmark splits
 - IFEval train split: 541 samples
 - ARC-Easy test split: 2,376 samples
 
-The evaluation protocol documents the generation settings and cross-stage protocol differences: the archived Base evaluation used `float16` and a plain GSM8K prompt, whereas SFT and GRPO used `bfloat16` and a ChatML-rendered GSM8K prompt; stop-token handling also differed, and GRPO GSM8K used a repetition penalty of 1.1.
+The evaluation protocol documents the generation settings and protocol differences between model variants: the archived Base evaluation used `float16` and a plain GSM8K prompt, whereas SFT and GRPO used `bfloat16` and a ChatML-rendered GSM8K prompt; stop-token handling also differed, and GRPO GSM8K used a repetition penalty of 1.1.
 
 ## 6. Observed Limitations
 
@@ -235,8 +250,9 @@ Several limitations should be considered when interpreting the results:
 2. **Limited training budget:** GRPO was trained for only 100 steps.
 3. **Reward limitations:** Exact numerical answer matching does not verify the correctness of the reasoning process.
 4. **Reward instability:** The observed GRPO reward did not exhibit a sustained upward trend.
-5. **Evaluation protocol confounds:** The archived Base evaluation used `float16` and a plain GSM8K prompt, whereas SFT and GRPO used `bfloat16` and a ChatML-rendered GSM8K prompt; Base used a single EOS stop token, whereas SFT and GRPO used both `<|im_end|>` and `<|endoftext|>`. GRPO GSM8K evaluation also used a repetition penalty of 1.1, whereas Base and SFT used the default value of 1.0. These differences should be considered when interpreting cross-stage comparisons (see [Evaluation Protocol](evaluation-protocol.md)).
+5. **Evaluation protocol confounds:** The archived Base evaluation used `float16` and a plain GSM8K prompt, whereas SFT and GRPO used `bfloat16` and a ChatML-rendered GSM8K prompt; Base used a single EOS stop token, whereas SFT and GRPO used both `<|im_end|>` and `<|endoftext|>`. GRPO GSM8K evaluation also used a repetition penalty of 1.1, whereas Base and SFT used the default value of 1.0. These differences should be considered when interpreting comparisons between model variants (see [Evaluation Protocol](evaluation-protocol.md)).
 6. **Potential pretraining contamination:** Separate training and test splits prevent direct split overlap, but cannot rule out contamination during the base model's pretraining.
+7. **Pipeline scope:** The GRPO branch was trained directly from Base without SFT initialization. No SFT → GRPO chained experiment was conducted, so these results do not establish the effect of a standard SFT-then-RL pipeline.
 
 ## 7. Related Documentation
 

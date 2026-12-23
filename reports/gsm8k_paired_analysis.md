@@ -2,11 +2,13 @@
 
 本文档是 `experiments/analysis/gsm8k_paired_analysis.json` 的可读版本，记录 Base、SFT、GRPO 三个模型在 GSM8K test 上的配对比较方法、置信区间、效应大小、同口径 Rule 4 审计以及假阳性修正后的完整重算推断。数值由 `scripts/analysis/paired_gsm8k.py` 生成；手工修改 JSON 后应重新运行脚本，而不是直接编辑 JSON。
 
+> **分支说明：** SFT 与 GRPO 是从同一基座独立训练的两个 LoRA 分支；GRPO 未加载 SFT adapter，文中 SFT 与 GRPO 的差异均指独立分支之间的差异，不代表在 SFT 基础上继续训练。
+
 ## 0. 结论摘要
 
 - 样本：GSM8K test 共 **1,319** 道题，三个模型使用完全相同的 `example_id`，因此可以按题配对。
 - **SFT 显著低于 Base**：准确率从 66.11% 降到 51.55%，差值为 **−14.56 pp**，95% bootstrap CI 为 **[−17.36, −11.60] pp**。
-- **GRPO 显著高于 SFT**：准确率从 51.55% 升到 59.89%，差值为 **+8.34 pp**，95% CI 为 **[+5.38, +11.37] pp**。
+- **GRPO 显著高于 SFT**：GRPO 准确率为 59.89%，SFT 为 51.55%，差值为 **+8.34 pp**，95% CI 为 **[+5.38, +11.37] pp**。
 - **GRPO 仍显著低于 Base**：准确率为 59.89% 对 66.11%，差值为 **−6.22 pp**，95% CI 为 **[−8.79, −3.64] pp**。
 - 三项比较经 Holm-Bonferroni 校正后均显著（校正后 p 均小于 0.001）。
 - **同口径 Rule 4 审计**：Base 258 条、SFT 903 条、GRPO 903 条 Rule 4 抽到数字的样本按同一脚本审计。SFT 的 1 个启发式复核候选（example 664）经核查不是假阳性；GRPO 的 2 个候选（example 166、666）确认为假阳性；Base 没有复核候选。
@@ -117,7 +119,7 @@ GSM8K 的答案抽取共有 4 条优先级规则；Rule 4 是在没有 `####`、
 解读：
 
 - SFT 相对 Base 的 OR 约为 0.36，说明在不一致样本中，SFT 答对而 Base 答错的概率只有反向情况的约三分之一。
-- GRPO 相对 SFT 的 OR 约为 1.74，说明 GRPO 恢复了一部分被 SFT 损失的样本，但仍不足以回到 Base。
+- GRPO 相对 SFT 的 OR 约为 1.74，说明在两者结果不一致的样本中，GRPO 答对而 SFT 答错的概率约为反向情况的 1.74 倍；但 GRPO 整体仍低于 Base。该差异比较的是两条独立训练分支，不代表 GRPO 在 SFT 基础上继续训练。
 - GRPO 相对 Base 的 OR 约为 0.58，差距小于 SFT 相对 Base 的差距，但方向仍是下降。
 
 ## 4. 同口径 Rule 4 审计

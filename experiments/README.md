@@ -25,7 +25,9 @@ experiments/
 - `scratch/` is fully ignored by Git. Do not link to it from reports.
 
 The formal runs (`baseline_full/`, `sft_lora/`, `grpo_gsm8k/`) were migrated
-into `runs/`. The archived baseline keeps its exact historical config snapshot;
+into `runs/`. `sft_lora` and `grpo_gsm8k` are independent branches trained from
+the same base model; GRPO does not continue from the SFT adapter. The archived
+baseline keeps its exact historical config snapshot;
 the migrated SFT and GRPO config snapshots were normalized into the current
 schema and are not byte-for-byte run-time files (see each run's `README.md` and
 `metadata.json`). Legacy smoke tests, backups, and single-task temporary
